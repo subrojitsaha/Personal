@@ -3218,3 +3218,10 @@ body:has(.tray) .toast {
   backdrop-filter: blur(22px) saturate(2) brightness(1.04);
   -webkit-backdrop-filter: blur(22px) saturate(2) brightness(1.04);
 }
+.kcal-head small {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.6;
+  margin-left: 2px;
+}
+.kcal-head > b small { margin-left: 0; }

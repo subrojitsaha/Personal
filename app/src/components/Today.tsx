@@ -48,11 +48,12 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
         <div className="kcal-line">
           <div className="kcal-head">
             <span className="kcal-of">
-              <b>{Math.round(eaten).toLocaleString()}</b>/{goals.kcal.toLocaleString()}
+              <b>{Math.round(eaten).toLocaleString()}</b>
+              <small>/{goals.kcal.toLocaleString()}</small>
               <StreakFlame />
             </span>
             <b className={left < 0 ? 'over' : ''}>
-              {Math.round(Math.abs(left)).toLocaleString()} cal {left >= 0 ? 'left' : 'over'}
+              {Math.round(Math.abs(left)).toLocaleString()} <small>cal {left >= 0 ? 'left' : 'over'}</small>
             </b>
           </div>
           <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
