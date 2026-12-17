@@ -49,10 +49,12 @@ function GoalsCard() {
   const [kcal, setKcal] = useState(goals.kcal)
   const [split, setSplit] = useState<Split>(splitOf(goals))
   const [steps, setSteps] = useState(goals.steps)
+  const [activePct, setActivePct] = useState(goals.activePct ?? 100)
   useEffect(() => {
     setKcal(goals.kcal)
     setSplit(splitOf(goals))
     setSteps(goals.steps)
+    setActivePct(goals.activePct ?? 100)
   }, [goals])
   const grams = gramsOf(kcal, split)
   const total = split.protein + split.carbs + split.fat
@@ -84,11 +86,17 @@ function GoalsCard() {
         <NumberInput value={steps} onChange={(v) => setSteps(v ?? 0)} />
         <em>steps</em>
       </label>
+      <label className="nline">
+        <span>Active calories added</span>
+        <NumberInput value={activePct} onChange={(v) => setActivePct(Math.max(0, Math.min(100, v ?? 0)))} />
+        <em>%</em>
+      </label>
+      <p className="muted small">Share of the active calories you burn (from Apple Health) added to that day's calorie target. 100% adds all of it, 0% keeps the target fixed.</p>
       <button
         className="primary-btn"
         disabled={total !== 100 || !kcal}
         onClick={async () => {
-          await save(db.prefs, { ...DEFAULT_GOALS, ...goals, id: 'goals', kcal, steps, pct: split, ...grams })
+          await save(db.prefs, { ...DEFAULT_GOALS, ...goals, id: 'goals', kcal, steps, activePct, pct: split, ...grams })
           toast('Goals saved')
         }}
       >
@@ -142,22 +150,30 @@ function SheetCard() {
   )
 }
 
-const STEPS_SCRIPT = `// MyPal: receives today's steps from the Apple Health Shortcut.
+const STEPS_SCRIPT = `// MyPal: receives today's steps and active calories from the Apple Health Shortcut.
+function num(v) {
+  var n = Math.round(parseFloat(String(v || '').replace(/[^0-9.]/g, '')));
+  return isFinite(n) ? n : null;
+}
 function doGet(e) {
   var p = e.parameter;
-  var steps = Math.round(parseFloat(String(p.steps || '').replace(/[^0-9.]/g, '')));
-  if (!isFinite(steps)) return ContentService.createTextOutput('No steps');
+  var steps = num(p.steps);
+  var active = num(p.active);
+  if (steps === null) return ContentService.createTextOutput('No steps');
   var day = p.date || Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
   var sh = SpreadsheetApp.getActive().getSheetByName('Steps');
+  if (sh.getRange(1, 3).getValue() === '') sh.getRange(1, 3).setValue('Active');
   var rows = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues();
+  var msg = day + ': ' + steps + ' steps' + (active === null ? '' : ', ' + active + ' active cal');
   for (var i = 1; i < rows.length; i++) {
     if (rows[i][0] === day) {
       sh.getRange(i + 1, 2).setValue(steps);
-      return ContentService.createTextOutput('Updated ' + day + ': ' + steps);
+      if (active !== null) sh.getRange(i + 1, 3).setValue(active);
+      return ContentService.createTextOutput('Updated ' + msg);
     }
   }
-  sh.appendRow([day, steps]);
-  return ContentService.createTextOutput('Added ' + day + ': ' + steps);
+  sh.appendRow(active === null ? [day, steps] : [day, steps, active]);
+  return ContentService.createTextOutput('Added ' + msg);
 }`
 
 function StepsCard() {
@@ -177,7 +193,7 @@ function StepsCard() {
       <details className="raw">
         <summary>2. Make the Shortcut</summary>
         <p className="muted small">
-          New shortcut named MyPal steps: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum), URL (your Web app URL followed by ?steps= and the Sum variable), then Get Contents of URL. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) with Automation on.
+          New shortcut named MyPal steps: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum). Then Find Health Samples again (Type is Active Energy, Start Date is today), Calculate Statistics (Sum). Then URL: your Web app URL, then ?steps= and the first Sum, then &active= and the second Sum. Then Get Contents of URL. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) with Automation on.
         </p>
       </details>
       <ShortcutName />

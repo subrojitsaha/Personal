@@ -58,6 +58,8 @@ A web app can't read Apple Health, so a Shortcut sends today's steps to the shee
 5. Get Contents of URL: `<your /exec URL>?steps=` then insert the Statistics variable, then `&date=` then the Formatted Date variable.
 6. Run it once and allow Health access.
 
+**Active calories (optional, adds to your calorie target):** after step 3, add Find Health Samples (Type is Active Energy, Start Date is Today) and Calculate Statistics (Sum). In the URL, after the steps Sum add `&active=` and this second Sum. Update the Apps Script with the latest Copy script, then Deploy > Manage deployments > edit > Version: New version > Deploy (the URL stays the same). Settings > Daily goals > "Active calories added" sets how much counts (default 100%).
+
 **Automation:** Shortcuts > Automation > New > Time of Day, for example 1 PM, run "MyPal steps", set to Run Immediately. Add the same for 6 PM and 10 PM. Health data can't be read while the phone is locked, so a run can skip; the next one catches up, since it always sends the day's total.
 
 ## Food data

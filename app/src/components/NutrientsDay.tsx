@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { friendlyDate, shiftDate } from '../lib/dates'
 import { fmt, NUTRIENTS } from '../lib/nutrients'
-import { totals, useEntries, useGoals } from '../lib/stats'
+import { totals, useDayKcal, useEntries } from '../lib/stats'
 import { DayMini } from './Today'
 import { Icon, PanelHeader } from './ui'
 
@@ -14,7 +14,7 @@ const GROUPS = [
 export function NutrientsDay({ date: start }: { date: string }) {
   const [date, setDate] = useState(start)
   const entries = useEntries(date)
-  const goals = useGoals()
+  const dayKcal = useDayKcal(date)
   const t = totals(entries)
   const missing = entries.filter((e) => e.source === 'quick' || Object.keys(e.per ?? {}).length <= 4).length
 
@@ -42,7 +42,7 @@ export function NutrientsDay({ date: start }: { date: string }) {
             </p>
           )}
         </header>
-        <DayMini t={t} kcalGoal={goals.kcal} />
+        <DayMini t={t} kcalGoal={dayKcal.goal} />
         {GROUPS.map((g) => (
           <section key={g.key} className="nut-section">
             <h3>{g.title}</h3>

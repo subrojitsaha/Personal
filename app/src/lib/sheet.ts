@@ -283,6 +283,7 @@ async function syncSteps(url: string): Promise<number> {
   const head = (rows[0] ?? []).map(key)
   const iDate = head.indexOf('date')
   const iSteps = head.indexOf('steps')
+  const iActive = head.findIndex((h) => h.startsWith('active'))
   // gviz returns the first tab when "Steps" is missing; only a Date + Steps header counts.
   if (iDate < 0 || iSteps < 0 || head.includes('meal') || head.includes('name')) return 0
   let n = 0
@@ -292,10 +293,12 @@ async function syncSteps(url: string): Promise<number> {
     if (dmy) date = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`
     const steps = Math.round(Number((r[iSteps] ?? '').replace(/,/g, '')))
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(steps) || steps < 0) continue
+    const a = iActive >= 0 ? Math.round(Number((r[iActive] ?? '').replace(/,/g, ''))) : NaN
+    const active = Number.isFinite(a) && a >= 0 && (r[iActive] ?? '').trim() !== '' ? a : undefined
     const cur = await db.steps.get(date)
     // A number you typed in yourself wins unless Health reports more.
-    if (cur && (cur.steps === steps || (cur.source === 'manual' && cur.steps > steps))) continue
-    await save(db.steps, { id: date, date, steps, source: 'health', updatedAt: 0 })
+    if (cur && cur.active === active && (cur.steps === steps || (cur.source === 'manual' && cur.steps > steps))) continue
+    await save(db.steps, { id: date, date, steps: cur?.source === 'manual' && cur.steps > steps ? cur.steps : steps, active, source: 'health', updatedAt: 0 })
     n++
   }
   return n

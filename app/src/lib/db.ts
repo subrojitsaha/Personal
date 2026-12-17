@@ -87,6 +87,8 @@ export interface Entry extends Synced {
 export interface StepDay extends Synced {
   date: string
   steps: number
+  /** Active energy burned that day, from Apple Health (cal). */
+  active?: number
   source?: string
 }
 
@@ -98,6 +100,8 @@ export interface Goals extends Synced {
   steps: number
   /** Macro split in % of calories; grams above are worked out from these. */
   pct?: { protein: number; carbs: number; fat: number }
+  /** Share of active calories added to the day's calorie target, 0-100. */
+  activePct?: number
 }
 
 export interface Setting {

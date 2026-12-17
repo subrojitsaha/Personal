@@ -22,6 +22,22 @@ export function useSteps(date: string): number | undefined {
   }, [date])
 }
 
+export function useActive(date: string): number | undefined {
+  return useLiveQuery(async () => {
+    const s = await db.steps.get(date)
+    return s && !s.deleted ? s.active : undefined
+  }, [date])
+}
+
+/** Calorie target for a day: base goal plus the chosen share of active calories burned. */
+export function useDayKcal(date: string): { goal: number; base: number; active: number; added: number } {
+  const goals = useGoals()
+  const active = useActive(date) ?? 0
+  const pct = goals.activePct ?? 100
+  const added = Math.round((active * pct) / 100)
+  return { goal: goals.kcal + added, base: goals.kcal, active, added }
+}
+
 /**
  * Count consecutive days ending today that satisfy `ok`.
  * Today not yet done does not break the streak: it counts from yesterday instead.

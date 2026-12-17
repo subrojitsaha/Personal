@@ -3267,3 +3267,21 @@ body:has(.tray) .toast {
 .steps-widget { padding: 18px 20px; }
 .panel-body.diary { gap: 16px; }
 .diary-meals { gap: 16px; }
+
+/* Active calories card in Tracker. */
+.active-widget .aw-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #FFE3CC;
+  flex: none;
+}
+.active-widget .aw-icon svg { width: 26px; height: 26px; }
+.aw-added {
+  margin-left: auto;
+  font-size: 13px; font-weight: 600;
+  color: #B4541A;
+  background: #FFEFE2;
+  padding: 8px 12px; border-radius: 999px;
+  white-space: nowrap;
+}
+.meals-section .steps-widget + .steps-widget { margin-top: 0; }

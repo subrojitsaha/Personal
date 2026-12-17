@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { db, getSetting, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
-import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
+import { totals, useDayKcal, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
@@ -16,10 +16,11 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   const entries = useEntries(date)
   const goals = useGoals()
   const steps = useSteps(date)
+  const day = useDayKcal(date)
   const streaks = useStreaks()
   const t = totals(entries)
   const eaten = t.kcal ?? 0
-  const left = goals.kcal - eaten
+  const left = day.goal - eaten
   const isToday = date === today()
 
   return (
@@ -49,14 +50,14 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <div className="kcal-head">
             <span className="kcal-of">
               <b>{Math.round(eaten).toLocaleString()}</b>
-              <small>/{goals.kcal.toLocaleString()}</small>
+              <small>/{day.goal.toLocaleString()}</small>
               <StreakFlame />
             </span>
             <b className={left < 0 ? 'over' : ''}>
               {Math.round(Math.abs(left)).toLocaleString()} <small>cal {left >= 0 ? 'left' : 'over'}</small>
             </b>
           </div>
-          <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
+          <Bar value={eaten} max={day.goal} color="var(--haldi)" limit />
         </div>
         <div className="hero-macros">
           <Macro label="Protein" value={t.protein ?? 0} goal={goals.protein} color="var(--protein)" />
@@ -99,7 +100,20 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <button className="sw-sync" aria-label="Sync steps from Apple Health" onClick={() => void runStepsShortcut()}>
             Sync
           </button>
+        </div>
+        <div className="steps-widget active-widget" aria-label="Active calories">
+          <span className="aw-icon" aria-hidden="true">
+            <StreakFlame />
+          </span>
+          <div className="sw-text">
+            <span className="sw-label">Active calories</span>
+            <b>
+              {Math.round(day.active).toLocaleString()}
+              <small> cal</small>
+            </b>
           </div>
+          {day.added > 0 && <span className="aw-added">+{day.added.toLocaleString()} to target</span>}
+        </div>
       </section>
       {isToday && streaks && !streaks.log.alive && streaks.log.current > 0 && (
         <p className="nudge">Log anything today to keep your {streaks.log.current}-day streak.</p>
@@ -161,8 +175,8 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
 /** Full diary for one day: every meal, every dish, in order. */
 export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlot }) {
   const [date, setDate] = useState(start)
+  const dayKcal = useDayKcal(date)
   const entries = useEntries(date)
-  const goals = useGoals()
   const t = totals(entries)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -188,7 +202,7 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
         }
       />
       <div className="panel-body diary" ref={ref}>
-        <DayMini t={t} kcalGoal={goals.kcal} />
+        <DayMini t={t} kcalGoal={dayKcal.goal} />
         <div className="diary-meals">
           {MEAL_SLOTS.map((m) => (
             <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
