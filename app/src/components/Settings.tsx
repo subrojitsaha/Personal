@@ -70,7 +70,7 @@ function GoalsCard() {
       <label className="nline">
         <span>Calories</span>
         <NumberInput value={kcal} onChange={(v) => setKcal(v ?? 0)} />
-        <em>kcal</em>
+        <em>cal</em>
       </label>
       <p className="muted small">Split your calories between macros. Grams are worked out for you.</p>
       {row('protein', 'Protein')}

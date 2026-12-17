@@ -218,7 +218,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
         <div className="tray">
           <div className="tray-info">
             <b>
-              {added.length} added, {fmt(addedKcal)} kcal
+              {added.length} added, {fmt(addedKcal)} cal
             </b>
             <span>{added.map((e) => e.name).join(', ')}</span>
           </div>
@@ -247,7 +247,7 @@ function FoodList({ title, foods, onPick, onQuick, justAdded, empty }: { title?:
                   {f.category && <span className="cat-tag">{f.category}</span>}
                 </div>
                 <div className="row-sub">
-                  <b>{fmt(u ? ((f.n.kcal ?? 0) * u.grams) / 100 : f.n.kcal)} kcal</b> {u ? `per ${u.label}` : 'per 100 g'}
+                  <b>{fmt(u ? ((f.n.kcal ?? 0) * u.grams) / 100 : f.n.kcal)} cal</b> {u ? `per ${u.label}` : 'per 100 g'}
                   {f.brand ? `, ${f.brand}` : ''}
                 </div>
               </div>

@@ -2249,3 +2249,76 @@ body:has(.tray) .toast {
   color: var(--over);
   font-weight: 600;
 }
+
+.sheet,
+.panel {
+  overscroll-behavior: contain;
+}
+
+.meals-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px;
+}
+
+.section-head h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.section-head .link-btn {
+  color: var(--primary);
+  font-weight: 650;
+  font-size: 15px;
+}
+
+.diary-meals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diary-meals .meal {
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: 10px 0 8px;
+}
+
+.diary-meals .meal + .meal {
+  border-top: 0;
+}
+
+.meal-kcal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.meal-kcal b {
+  color: var(--ink-2);
+  font-weight: 650;
+}
+
+.meal-kcal i,
+.pcf i {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.meal-kcal .p { color: var(--protein); }
+.meal-kcal .c { color: var(--carbs); }
+.meal-kcal .f { color: var(--fat); }
+
+.pcf i::before {
+  display: none;
+}

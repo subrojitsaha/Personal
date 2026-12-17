@@ -10,7 +10,7 @@ export function MacroPreview({ n }: { n: Nutrients }) {
     <div className="macro-preview">
       <div className="mp-kcal">
         <b>{fmt(kcal)}</b>
-        <span>kcal</span>
+        <span>cal</span>
       </div>
       <div className="p">
         <b>{fmt(n.protein)}</b>

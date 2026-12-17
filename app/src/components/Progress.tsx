@@ -92,7 +92,7 @@ export function Progress() {
 
       <section className="card">
         <h2 className="card-title">Calories this week</h2>
-        <p className="muted small">Average {fmt(avg)} kcal on {loggedWeek.length} logged day{loggedWeek.length === 1 ? '' : 's'}, against a goal of {goals.kcal}</p>
+        <p className="muted small">Average {fmt(avg)} cal on {loggedWeek.length} logged day{loggedWeek.length === 1 ? '' : 's'}, against a goal of {goals.kcal}</p>
         <div className="bars">
           {week.map((d) => {
             const v = kcal[d] ?? 0

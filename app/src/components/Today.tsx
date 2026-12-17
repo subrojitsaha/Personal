@@ -61,11 +61,19 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
         </button>
       </section>
 
-      <div className="meal-cards">
-        {MEAL_SLOTS.map((m) => (
-          <MealCard key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
-        ))}
-      </div>
+      <section className="meals-section">
+        <div className="section-head">
+          <h2>Meals</h2>
+          <button className="link-btn strong" onClick={() => nav.push(<DiaryDay date={date} />, { sheet: true })}>
+            View diary
+          </button>
+        </div>
+        <div className="meal-cards">
+          {MEAL_SLOTS.map((m) => (
+            <MealCard key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
+          ))}
+        </div>
+      </section>
       {isToday && streaks && !streaks.log.alive && streaks.log.current > 0 && (
         <p className="nudge">Log anything today to keep your {streaks.log.current}-day streak.</p>
       )}
@@ -95,7 +103,7 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
       <div className="mc-main">
         <div className="mc-head">
           <h2>{label}</h2>
-          {entries.length > 0 && <span className="mc-kcal">{fmt(t.kcal)} kcal</span>}
+          {entries.length > 0 && <span className="mc-kcal">{Math.round(t.kcal ?? 0)} cal</span>}
         </div>
         {entries.length ? (
           <>
@@ -103,11 +111,6 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
               <span className="mc-first">{entries[0].name}</span>
               {entries.length > 1 && <span className="mc-more">and {entries.length - 1} more</span>}
             </p>
-            <div className="pcf">
-              <i className="p">{Math.round(t.protein ?? 0)} g protein</i>
-              <i className="c">{Math.round(t.carbs ?? 0)} g carbs</i>
-              <i className="f">{Math.round(t.fat ?? 0)} g fat</i>
-            </div>
           </>
         ) : (
           <p className="mc-items muted">Nothing yet</p>
@@ -144,10 +147,10 @@ export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
       <div className="diary-head">
         <h2>Diary</h2>
         <span className="muted small">
-          {friendlyDate(date)}, {fmt(t.kcal)} kcal
+          {friendlyDate(date)}, {Math.round(t.kcal ?? 0).toLocaleString()} cal
         </span>
       </div>
-      <div className="meals">
+      <div className="diary-meals">
         {MEAL_SLOTS.map((m) => (
           <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
         ))}
@@ -200,7 +203,10 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
           <h2>{label}</h2>
           {entries.length > 0 && (
             <span className="meal-kcal">
-              {Math.round(t.kcal ?? 0)} kcal, protein {Math.round(t.protein ?? 0)} g, carbs {Math.round(t.carbs ?? 0)} g, fat {Math.round(t.fat ?? 0)} g
+              <b>{Math.round(t.kcal ?? 0)} cal</b>
+              <i className="p">P {Math.round(t.protein ?? 0)} g</i>
+              <i className="c">C {Math.round(t.carbs ?? 0)} g</i>
+              <i className="f">F {Math.round(t.fat ?? 0)} g</i>
             </span>
           )}
         </div>
@@ -219,11 +225,11 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
               </div>
             </div>
             <div className="row-side">
-              <div className="row-kcal">{fmt(n.kcal)}</div>
+              <div className="row-kcal">{fmt(n.kcal)} cal</div>
               <div className="pcf">
-                <i className="p">{fmt(n.protein)}</i>
-                <i className="c">{fmt(n.carbs)}</i>
-                <i className="f">{fmt(n.fat)}</i>
+                <i className="p">P {fmt(n.protein)}</i>
+                <i className="c">C {fmt(n.carbs)}</i>
+                <i className="f">F {fmt(n.fat)}</i>
               </div>
             </div>
           </SwipeRow>

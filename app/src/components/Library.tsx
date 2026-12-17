@@ -44,7 +44,7 @@ export function Library() {
                 </div>
                 <div className="row-side">
                   <div className="num">{fmt(f.n.kcal)}</div>
-                  <div className="pcf">kcal</div>
+                  <div className="pcf">cal</div>
                 </div>
               </button>
             ))}
@@ -67,7 +67,7 @@ export function Library() {
                   </div>
                   <div className="row-side">
                     <div className="num">{fmt(per.kcal)}</div>
-                    <div className="pcf">kcal/serving</div>
+                    <div className="pcf">cal/serving</div>
                   </div>
                 </button>
               )

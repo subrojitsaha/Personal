@@ -35,12 +35,40 @@ export function useNavStack() {
 }
 
 export function Panel({ children, closing }: { children: ReactNode; closing?: boolean }) {
+  useScrollLock()
   return <div className={`panel${closing ? ' closing' : ''}`}>{children}</div>
+}
+
+let locks = 0
+let lockedY = 0
+/** Freeze the page behind a sheet. iOS ignores overflow:hidden on body, so pin it in place instead. */
+function useScrollLock() {
+  useEffect(() => {
+    if (locks++ === 0) {
+      lockedY = window.scrollY
+      const b = document.body.style
+      b.position = 'fixed'
+      b.top = `-${lockedY}px`
+      b.left = '0'
+      b.right = '0'
+    }
+    return () => {
+      if (--locks === 0) {
+        const b = document.body.style
+        b.position = ''
+        b.top = ''
+        b.left = ''
+        b.right = ''
+        window.scrollTo(0, lockedY)
+      }
+    }
+  }, [])
 }
 
 /** Bottom sheet. Drag the handle (or the top of the sheet) down to close. */
 export function Sheet({ children, closing }: { children: ReactNode; closing?: boolean }) {
   const nav = useNav()
+  useScrollLock()
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y: number; dy: number } | null>(null)
   const onDown = (e: React.PointerEvent) => {

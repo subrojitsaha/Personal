@@ -10,7 +10,7 @@ export type Nutrients = Partial<Record<NutrientKey, number>>
 export interface NutrientDef {
   key: NutrientKey
   label: string
-  unit: 'kcal' | 'g' | 'mg' | 'µg'
+  unit: 'cal' | 'g' | 'mg' | 'µg'
   /** Approximate adult daily value, used for % bars. Limits are marked `limit`. */
   dv?: number
   limit?: boolean
@@ -18,7 +18,7 @@ export interface NutrientDef {
 }
 
 export const NUTRIENTS: NutrientDef[] = [
-  { key: 'kcal', label: 'Calories', unit: 'kcal', group: 'energy' },
+  { key: 'kcal', label: 'Calories', unit: 'cal', group: 'energy' },
   { key: 'protein', label: 'Protein', unit: 'g', group: 'macro' },
   { key: 'carbs', label: 'Carbs', unit: 'g', group: 'macro' },
   { key: 'fat', label: 'Fat', unit: 'g', group: 'macro' },
