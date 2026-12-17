@@ -2555,3 +2555,18 @@ body:has(.tray) .toast {
 .day-mini .dm-cal {
   margin-right: 0;
 }
+
+/* Day card: even padding, ring + three equal macro columns. */
+.day-mini {
+  display: grid;
+  grid-template-columns: 64px repeat(3, 1fr);
+  justify-content: stretch;
+  align-items: center;
+  column-gap: 8px;
+  padding: 16px 20px;
+}
+
+.day-mini .dm-macro {
+  align-items: center;
+  text-align: center;
+}
