@@ -248,7 +248,7 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
       })}
       {entries.length === 0 ? (
         <SwipeAction label={`Copy yesterday's ${label.toLowerCase()}`} onAction={() => !busy && void copyYesterday()}>
-          <p className="meal-empty">Nothing yet. Swipe right to copy yesterday's {label.toLowerCase()}</p>
+          <p className="meal-empty">Swipe right to copy yesterday's {label.toLowerCase()}</p>
         </SwipeAction>
       ) : null}
     </section>
