@@ -193,15 +193,15 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
 }
 
 function MiniRing({ value, max, color, label, children }: { value: number; max: number; color: string; label: string; children?: ReactNode }) {
-  const r = 29
+  const r = 34
   const c = 2 * Math.PI * r
   const p = max > 0 ? Math.min(1, value / max) : 0
   return (
     <span className="mini-ring">
-      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--track)" strokeWidth="4" />
-        <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round"
-          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 32 32)" />
+      <svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
+        <circle cx="38" cy="38" r={r} fill="none" stroke="var(--track)" strokeWidth="6" />
+        <circle cx="38" cy="38" r={r} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 38 38)" />
       </svg>
       <span className="mini-ring-in">
         {children}

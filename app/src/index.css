@@ -2472,8 +2472,8 @@ body:has(.tray) .toast {
 .mini-ring {
   position: relative;
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   display: grid;
   place-items: center;
 }
@@ -2492,7 +2492,7 @@ body:has(.tray) .toast {
 }
 
 .mini-ring-in b {
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .mini-ring em {
@@ -2559,7 +2559,7 @@ body:has(.tray) .toast {
 /* Day card: even padding, ring + three equal macro columns. */
 .day-mini {
   display: grid;
-  grid-template-columns: 64px repeat(3, 1fr);
+  grid-template-columns: 76px repeat(3, 1fr);
   justify-content: stretch;
   align-items: center;
   column-gap: 8px;
@@ -2569,4 +2569,24 @@ body:has(.tray) .toast {
 .day-mini .dm-macro {
   align-items: center;
   text-align: center;
+}
+
+/* One spacing value between all diary cards. */
+.diary .day-mini,
+.day-mini {
+  margin: 0;
+}
+
+.panel-body.diary {
+  gap: 12px;
+}
+
+.diary-meals {
+  gap: 12px;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.diary-meals .meal {
+  margin: 0;
 }
