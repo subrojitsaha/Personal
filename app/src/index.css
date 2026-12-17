@@ -2967,3 +2967,25 @@ body:has(.tray) .toast {
 .tab-content {
   padding-top: calc(var(--safe-top) + 24px);
 }
+
+/* Softer selected day, more room above the hero card. */
+.week-day.sel {
+  background: var(--haldi);
+}
+
+.week-day.sel .wd,
+.week-day.sel .dn {
+  color: #2a1f5c;
+}
+
+.week-day.sel .tick-empty {
+  border-color: rgba(42, 31, 92, 0.35);
+}
+
+.week-day.sel .done-tick {
+  box-shadow: none;
+}
+
+.week {
+  margin-bottom: 8px;
+}
