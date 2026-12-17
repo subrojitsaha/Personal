@@ -1,8 +1,9 @@
-import { friendlyDate } from '../lib/dates'
+import { useState } from 'react'
+import { friendlyDate, shiftDate } from '../lib/dates'
 import { fmt, NUTRIENTS } from '../lib/nutrients'
 import { totals, useEntries, useGoals } from '../lib/stats'
 import { DayMini } from './Today'
-import { PanelHeader } from './ui'
+import { Icon, PanelHeader } from './ui'
 
 const GROUPS = [
   { key: 'detail', title: 'Fibre, sugar and fats' },
@@ -10,15 +11,28 @@ const GROUPS = [
   { key: 'vitamin', title: 'Vitamins' },
 ] as const
 
-export function NutrientsDay({ date }: { date: string }) {
+export function NutrientsDay({ date: start }: { date: string }) {
+  const [date, setDate] = useState(start)
   const entries = useEntries(date)
   const goals = useGoals()
   const t = totals(entries)
-  const missing = entries.filter((e) => e.source === 'quick' || Object.keys(e.per).length <= 4).length
+  const missing = entries.filter((e) => e.source === 'quick' || Object.keys(e.per ?? {}).length <= 4).length
 
   return (
     <>
-      <PanelHeader title={friendlyDate(date)} />
+      <PanelHeader
+        title={
+          <span className="day-switch">
+            <button aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
+              <Icon name="chevron-left" size={20} />
+            </button>
+            <span>{friendlyDate(date)}</span>
+            <button aria-label="Next day" onClick={() => setDate(shiftDate(date, 1))}>
+              <Icon name="chevron-right" size={20} />
+            </button>
+          </span>
+        }
+      />
       <div className="panel-body nutrients">
         <header className="nut-head">
           <h2 className="detail-title">Nutrients</h2>
