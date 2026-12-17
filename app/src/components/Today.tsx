@@ -130,9 +130,9 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
 }
 
 /** Full diary for one day: every meal, every dish, in order. */
-export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
+export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlot }) {
+  const [date, setDate] = useState(start)
   const entries = useEntries(date)
-  const t = totals(entries)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focus) return
@@ -143,9 +143,20 @@ export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
   }, [focus])
   return (
     <>
-      <PanelHeader title="Diary" right={<span className="muted small">{Math.round(t.kcal ?? 0).toLocaleString()} cal</span>} />
+      <PanelHeader
+        title={
+          <span className="day-switch">
+            <button aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
+              <Icon name="chevron-left" size={20} />
+            </button>
+            <span>{friendlyDate(date)}</span>
+            <button aria-label="Next day" onClick={() => setDate(shiftDate(date, 1))}>
+              <Icon name="chevron-right" size={20} />
+            </button>
+          </span>
+        }
+      />
       <div className="panel-body diary" ref={ref}>
-        <p className="diary-date">{friendlyDate(date)}</p>
         <div className="diary-meals">
           {MEAL_SLOTS.map((m) => (
             <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />

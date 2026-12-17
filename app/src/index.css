@@ -2398,3 +2398,27 @@ body:has(.tray) .toast {
 .back-btn:active {
   background: var(--track);
 }
+
+.day-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.day-switch > span {
+  min-width: 96px;
+  text-align: center;
+}
+
+.day-switch button {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+
+.day-switch button:active {
+  background: var(--track);
+}
