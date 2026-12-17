@@ -165,9 +165,9 @@ export async function syncSheet(): Promise<SheetResult | null> {
 }
 
 /** Pull the sheet when the app opens, at most every 10 minutes. */
-export async function maybeSyncSheet() {
+export async function maybeSyncSheet(minGapMs = 10 * 60 * 1000) {
   const last = await getSetting<number>('sheetLastSync', 0)
-  if (Date.now() - last < 10 * 60 * 1000) return
+  if (Date.now() - last < minGapMs) return
   try {
     await syncSheet()
   } catch {

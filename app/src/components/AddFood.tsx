@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { entryTotal } from '../lib/db'
-import { db, getSetting, MEAL_SLOTS, save, uid, type Food, type MealSlot, type Recipe } from '../lib/db'
+import { db, getSetting, MEAL_SLOTS, save, setSetting, uid, type Food, type MealSlot, type Recipe } from '../lib/db'
 import { fmt, withKcal, type Nutrients } from '../lib/nutrients'
 import { matchScore, searchIfct, searchOFF, searchUSDA } from '../lib/search'
-import { syncSheet } from '../lib/sheet'
+import { maybeSyncSheet, syncSheet } from '../lib/sheet'
 import { defaultUnit, FoodDetail, logFood } from './FoodDetail'
 import { FoodEditor, NutrientForm } from './FoodEditor'
 import { LabelScan } from './LabelScan'
@@ -26,8 +26,17 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
   const [pulling, setPulling] = useState(false)
   useEffect(() => {
     void getSetting('anthropicKey', '').then((k) => setHasKey(!!k))
-    void getSetting('sheetUrl', '').then(setSheetUrl)
+    void getSetting('sheetUrl', '').then((u) => {
+      setSheetUrl(u)
+      // Foods added to the sheet should be here by the time you look.
+      if (u) void maybeSyncSheet(60 * 1000)
+    })
   }, [])
+  async function connectSheet(url: string) {
+    await setSetting('sheetUrl', url.trim())
+    setSheetUrl(url.trim())
+    await pullSheet()
+  }
   async function pullSheet() {
     setPulling(true)
     try {
@@ -147,7 +156,15 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
                 <small>Labels you sent to Claude show up in Your foods</small>
               </span>
             </button>
-          ) : null}
+          ) : (
+            <button className="action scan" onClick={() => nav.push(<ConnectSheet onSave={(u) => { nav.pop(); void connectSheet(u) }} />, { sheet: true })}>
+              <Icon name="sync" size={20} />
+              <span>
+                <b>Connect your food sheet</b>
+                <small>Paste the Google Sheet link once, foods load from it</small>
+              </span>
+            </button>
+          )}
           <button className="action" onClick={() => nav.push(<QuickAdd date={date} meal={meal} />)}>
             <Icon name="bolt" size={18} />
             <b>Quick add</b>
@@ -170,7 +187,8 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
 
         {tab === 'all' && (
           <>
-            {!q && !recent.length && <p className="hint">What you log shows up here, ready for one-tap adding.</p>}
+            {!q && !recent.length && !mine.length && <p className="hint">What you log shows up here, ready for one-tap adding.</p>}
+            {!q && mine.some((f) => !f.lastUsed) && <FoodList title="Your foods" foods={mine.filter((f) => !f.lastUsed).sort((a, b) => a.name.localeCompare(b.name))} onPick={open} onQuick={quick} justAdded={justAdded} />}
             {q && myMatches.length > 0 && <FoodList title="Your foods" foods={myMatches.slice(0, 8)} onPick={open} onQuick={quick} justAdded={justAdded} />}
             {q && recipeMatches.length > 0 && <RecipeList recipes={recipeMatches.slice(0, 5)} onPick={openRecipe} />}
             {recentMatches.length > 0 && <FoodList title={q ? 'Recent' : 'Recently logged'} foods={recentMatches.slice(0, q ? 6 : 25)} onPick={open} onQuick={quick} justAdded={justAdded} />}
@@ -305,5 +323,23 @@ function QuickAdd({ date, meal: initial }: { date: string; meal: MealSlot }) {
         </button>
       </div>
     </>
+  )
+}
+
+function ConnectSheet({ onSave }: { onSave: (url: string) => void }) {
+  const [url, setUrl] = useState('')
+  const ok = /docs\.google\.com\/spreadsheets\/d\//.test(url)
+  return (
+    <div className="panel-body">
+      <h2>Connect your food sheet</h2>
+      <p className="hint">In Google Sheets tap Share, set General access to Anyone with the link (Viewer), copy the link and paste it here.</p>
+      <label className="field">
+        <span>Sheet link</span>
+        <input className="input" placeholder="https://docs.google.com/spreadsheets/d/…" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+      </label>
+      <button className="primary-btn" disabled={!ok} onClick={() => onSave(url)}>
+        Connect and load foods
+      </button>
+    </div>
   )
 }
