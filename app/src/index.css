@@ -3225,3 +3225,6 @@ body:has(.tray) .toast {
   margin-left: 2px;
 }
 .kcal-head > b small { margin-left: 0; }
+.kcal-head .kcal-of > b,
+.kcal-head > b { font-size: 24px; }
+.kcal-head > b small { font-size: 14px; }
