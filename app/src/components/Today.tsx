@@ -171,10 +171,7 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
             <div key={k}>
               <span>
                 <b>{Math.round(v ?? 0).toLocaleString()}</b>
-                <small>
-                  /{g.toLocaleString()}
-                  {k === 'cal' ? '' : ' g'}
-                </small>
+                {k !== 'cal' && <small> g</small>}
               </span>
               <em>{k}</em>
               <Bar value={v ?? 0} max={g} color={color} />

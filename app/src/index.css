@@ -1077,7 +1077,7 @@ select.input {
 
 .macro-preview {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
   background: var(--surface);
   border-radius: var(--r-md);
@@ -2387,8 +2387,8 @@ body:has(.tray) .toast {
 .back-btn {
   width: 40px;
   height: 40px;
-  margin-left: -8px;
   border-radius: 20px;
+  background: var(--track);
   display: grid;
   place-items: center;
   color: var(--ink);
@@ -2396,7 +2396,7 @@ body:has(.tray) .toast {
 }
 
 .back-btn:active {
-  background: var(--track);
+  opacity: 0.7;
 }
 
 .day-switch {
@@ -2425,7 +2425,7 @@ body:has(.tray) .toast {
 
 .day-mini {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   background: var(--surface);
   border-radius: var(--r-md);
@@ -2477,7 +2477,11 @@ body:has(.tray) .toast {
 
 /* Thin line between a meal's totals and its dishes. */
 .diary-meals .meal-head {
-  padding-bottom: 10px;
+  padding-bottom: 16px;
+}
+
+.diary-meals .meal-head + .swipe:not(.swipe-act) .row {
+  padding-top: 18px;
 }
 
 .diary-meals .meal-head + .swipe:not(.swipe-act) {
