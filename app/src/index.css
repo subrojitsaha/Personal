@@ -2827,3 +2827,19 @@ body:has(.tray) .toast {
   color: var(--ink);
   margin: 6px 0 0 2px;
 }
+
+/* Macro tile: equal gaps between label, value and bar. */
+.hero .macro {
+  gap: 10px;
+  padding: 14px;
+}
+
+.hero .macro .bar,
+.hero .macro-val {
+  margin: 0;
+}
+
+.hero .macro-val,
+.hero .macro-label {
+  line-height: 1.1;
+}
