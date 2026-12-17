@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot, type Recipe } from '../lib/db'
+import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
 import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
-import { RecipeEditor } from './RecipeEditor'
 import { Bar, Icon, SwipeRow, toast, useNav } from './ui'
 import { WeekStrip } from './WeekStrip'
 
@@ -175,22 +174,6 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
     setBusy(false)
   }
 
-  function saveAsMeal() {
-    const recipe: Recipe = {
-      id: uid(),
-      name: `My ${label.toLowerCase()}`,
-      items: entries.map((e) => ({
-        foodId: e.refId,
-        name: e.name,
-        grams: e.gramsPerUnit ? e.amount * e.gramsPerUnit : 100,
-        n: e.per100 ?? entryTotal(e),
-      })),
-      servings: 1,
-      updatedAt: 0,
-    }
-    nav.push(<RecipeEditor recipe={recipe} isNew />)
-  }
-
   async function remove(e: Entry) {
     await save(db.entries, { ...e, deleted: true })
     toast(`Removed ${e.name}`, { label: 'Undo', run: () => void save(db.entries, { ...e, deleted: false }) })
@@ -239,13 +222,7 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
         <button className="meal-empty" disabled={busy} onClick={copyYesterday}>
           Nothing yet. Copy yesterday's {label.toLowerCase()}
         </button>
-      ) : (
-        entries.length > 1 && (
-          <button className="meal-empty" onClick={saveAsMeal}>
-            Save these {entries.length} as a meal
-          </button>
-        )
-      )}
+      ) : null}
     </section>
   )
 }
