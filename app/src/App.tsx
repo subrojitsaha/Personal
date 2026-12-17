@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { today } from './lib/dates'
 import { Library } from './components/Library'
 import { Progress } from './components/Progress'
@@ -36,6 +36,34 @@ export default function App() {
     setTabRaw(next)
     window.scrollTo(0, 0)
   }
+
+  // Drag the pill along the tab bar; release snaps to the nearest tab.
+  const barRef = useRef<HTMLElement>(null)
+  const drag = useRef<{ x0: number; start: number; moved: boolean } | null>(null)
+  const [dragX, setDragX] = useState<number | null>(null)
+  const slot = () => (barRef.current ? (barRef.current.clientWidth - 12) / TABS.length : 64)
+  const onBarDown = (e: React.PointerEvent) => {
+    drag.current = { x0: e.clientX, start: tabIndex * slot(), moved: false }
+  }
+  const onBarMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x0
+    if (!d.moved && Math.abs(dx) < 8) return
+    if (!d.moved) {
+      d.moved = true
+      barRef.current?.setPointerCapture(e.pointerId)
+    }
+    setDragX(Math.max(0, Math.min(d.start + dx, slot() * (TABS.length - 1))))
+  }
+  const onBarUp = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d?.moved || dragX == null) return setDragX(null)
+    const i = Math.round(dragX / slot())
+    setDragX(null)
+    setTab(TABS[i].key)
+  }
   const [date, setDate] = useState(today())
   const { stack, api } = useNavStack()
 
@@ -64,8 +92,22 @@ export default function App() {
           </div>
         </main>
         <div className="dock">
-          <nav className="tabbar">
-            <span className="tab-pill" style={{ transform: `translateX(${tabIndex * 100}%)` }} aria-hidden="true" />
+          <nav
+            className={`tabbar${dragX != null ? ' dragging' : ''}`}
+            ref={barRef}
+            onPointerDown={onBarDown}
+            onPointerMove={onBarMove}
+            onPointerUp={onBarUp}
+            onPointerCancel={onBarUp}
+            onClickCapture={(e) => {
+              if (dragX != null) e.stopPropagation()
+            }}
+          >
+            <span
+              className="tab-pill"
+              style={{ transform: dragX != null ? `translateX(${dragX}px) scale(1.08)` : `translateX(${tabIndex * 100}%)` }}
+              aria-hidden="true"
+            />
             {TABS.map((t) => (
               <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
                 <Icon name={t.icon} size={21} />
