@@ -2856,3 +2856,12 @@ body:has(.tray) .toast {
 .hero .hero-link {
   margin-top: 10px;
 }
+
+.section-head {
+  align-items: center;
+}
+
+.section-head h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
