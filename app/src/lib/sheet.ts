@@ -91,6 +91,7 @@ export function rowsToFoods(rows: string[][]): Food[] {
   if (iName < 0) throw new Error('The sheet needs a Name column in row 1.')
   const iBrand = col('brand')
   const iCat = col('category')
+  const iMine = col('myfoods')
   const iLabel = col('servinglabel')
   const iServ = col('servingg')
   const foods: Food[] = []
@@ -108,6 +109,8 @@ export function rowsToFoods(rows: string[][]): Food[] {
     if (per.kcal == null) continue
     const brand = iBrand >= 0 ? (r[iBrand] ?? '').trim() : ''
     const category = iCat >= 0 ? (r[iCat] ?? '').trim() : ''
+    // "My foods" column: Yes keeps it in your food list; anything else makes it a one-off. No column at all keeps everything.
+    const hidden = iMine >= 0 && !/^(y|yes|true|1)$/i.test((r[iMine] ?? '').trim())
     const g = iServ >= 0 ? Number(r[iServ]) : NaN
     const servings: Serving[] = Number.isFinite(g) && g > 0 ? [{ label: (iLabel >= 0 && r[iLabel]?.trim()) || '1 serving', grams: g }] : []
     foods.push({
@@ -115,6 +118,7 @@ export function rowsToFoods(rows: string[][]): Food[] {
       name,
       brand: brand || undefined,
       category: category || undefined,
+      hidden: hidden || undefined,
       source: 'custom',
       n: per,
       servings,
@@ -250,7 +254,7 @@ async function syncLog(rows: LogRow[] | null): Promise<number> {
       src: row.hash,
     }
     await save(db.entries, entry)
-    if (!food.lastUsed) await save(db.foods, { ...food, lastUsed: Date.now(), lastAmount: amount, lastUnit: unit.label })
+    if (!food.lastUsed && !food.hidden) await save(db.foods, { ...food, lastUsed: Date.now(), lastAmount: amount, lastUnit: unit.label })
     n++
   }
   // A row deleted from the Log tab removes its diary entry.
@@ -282,7 +286,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
   for (const f of foods) {
     seen.add(f.id)
     const cur = await db.foods.get(f.id)
-    const same = cur && !cur.deleted && JSON.stringify([cur.name, cur.brand, cur.category, cur.n, cur.servings]) === JSON.stringify([f.name, f.brand, f.category, f.n, f.servings])
+    const same = cur && !cur.deleted && JSON.stringify([cur.name, cur.brand, cur.category, !!cur.hidden, cur.n, cur.servings]) === JSON.stringify([f.name, f.brand, f.category, !!f.hidden, f.n, f.servings])
     if (same) continue
     await save(db.foods, { ...f, lastUsed: cur?.lastUsed, lastAmount: cur?.lastAmount, lastUnit: cur?.lastUnit })
     if (cur && !cur.deleted) out.updated++

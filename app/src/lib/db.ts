@@ -31,6 +31,8 @@ export interface Food extends Synced {
   brand?: string
   /** Free-text group from the food sheet, e.g. Snack or Protein. */
   category?: string
+  /** One-off food from the sheet: used for diary entries, kept out of food lists and search. */
+  hidden?: boolean
   source: FoodSource
   /** Per 100 g. */
   n: Nutrients

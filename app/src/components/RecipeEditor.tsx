@@ -89,7 +89,7 @@ function IngredientPicker({ onPick }: { onPick: (it: RecipeItem) => void }) {
   const [ifct, setIfct] = useState<Food[]>([])
   const [picked, setPicked] = useState<Food | null>(null)
   const [grams, setGrams] = useState<number | undefined>(100)
-  const foods = useLiveQuery(() => db.foods.filter((f) => !f.deleted && (f.mine || !!f.lastUsed)).toArray(), []) ?? []
+  const foods = useLiveQuery(() => db.foods.filter((f) => !f.deleted && !f.hidden && (f.mine || !!f.lastUsed)).toArray(), []) ?? []
   useEffect(() => {
     if (q.trim().length < 2) return setIfct([])
     let live = true

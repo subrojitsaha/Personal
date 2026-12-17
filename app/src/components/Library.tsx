@@ -9,7 +9,7 @@ import { Empty, Icon, Segmented, useNav } from './ui'
 export function Library() {
   const nav = useNav()
   const [tab, setTab] = useState<'foods' | 'meals'>('foods')
-  const foods = useLiveQuery(() => db.foods.filter((f) => f.mine && !f.deleted).sortBy('name'), []) ?? []
+  const foods = useLiveQuery(() => db.foods.filter((f) => f.mine && !f.deleted && !f.hidden).sortBy('name'), []) ?? []
   const recipes = useLiveQuery(() => db.recipes.filter((r) => !r.deleted).sortBy('name'), []) ?? []
 
   return (

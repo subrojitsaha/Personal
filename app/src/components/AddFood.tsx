@@ -54,7 +54,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
   const [loading, setLoading] = useState(false)
   const abort = useRef<AbortController | null>(null)
 
-  const foods = useLiveQuery(() => db.foods.filter((f) => !f.deleted).toArray(), []) ?? []
+  const foods = useLiveQuery(() => db.foods.filter((f) => !f.deleted && !f.hidden).toArray(), []) ?? []
   const recipes = useLiveQuery(() => db.recipes.filter((r) => !r.deleted).toArray(), []) ?? []
 
   useEffect(() => {
