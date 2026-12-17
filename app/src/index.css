@@ -2541,3 +2541,7 @@ body:has(.tray) .toast {
 .dm-macro small {
   color: inherit;
 }
+
+.day-mini .dm-cal {
+  margin-right: 20px;
+}
