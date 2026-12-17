@@ -2936,3 +2936,18 @@ body:has(.tray) .toast {
     animation: none;
   }
 }
+
+.hero {
+  padding-bottom: 20px;
+}
+
+.more-link {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}

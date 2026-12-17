@@ -68,10 +68,10 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <Macro label="Carbs" value={t.carbs ?? 0} goal={goals.carbs} color="var(--carbs)" />
           <Macro label="Fat" value={t.fat ?? 0} goal={goals.fat} color="var(--fat)" />
         </div>
-        <button className="hero-link" onClick={() => nav.push(<NutrientsDay date={date} />)}>
-          More nutrients <Icon name="chevron-right" size={16} />
-        </button>
       </section>
+      <button className="more-link" onClick={() => nav.push(<NutrientsDay date={date} />)}>
+        More nutrients <Icon name="chevron-right" size={14} />
+      </button>
 
       <section className="meals-section">
         <div className="section-head">
