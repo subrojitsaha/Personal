@@ -9,6 +9,7 @@ import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
 import { Bar, Icon, PanelHeader, SwipeAction, SwipeRow, toast, useNav } from './ui'
 import { WeekStrip } from './WeekStrip'
+import { MonthCalendar } from './MonthCalendar'
 
 export function Today({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const nav = useNav()
@@ -24,9 +25,13 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   return (
     <div className="screen">
       <header className="today-head">
-        <button className="today-title" onClick={() => setDate(today())}>
+        <button
+          className="today-title"
+          aria-label="Open calendar"
+          onClick={() => nav.push(<MonthCalendar date={date} logged={streaks?.loggedDays ?? new Set()} onPick={setDate} />, { sheet: true })}
+        >
           <h1>{friendlyDate(date)}</h1>
-          {!isToday && <span>Back to today</span>}
+          <Icon name="chevron-down" size={22} />
         </button>
         {streaks && (
           <div className={`streak-pill${streaks.log.alive ? ' alive' : ''}`} aria-label={`${streaks.log.current} day logging streak`}>
@@ -43,7 +48,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <div className="kcal-head">
             <span className="kcal-of">
               <b>{Math.round(eaten).toLocaleString()}</b>/{goals.kcal.toLocaleString()}
-              <Icon name="bolt" size={16} />
+              <StreakFlame />
             </span>
             <b className={left < 0 ? 'over' : ''}>
               {Math.round(Math.abs(left)).toLocaleString()} cal {left >= 0 ? 'left' : 'over'}

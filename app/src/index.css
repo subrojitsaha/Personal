@@ -2701,3 +2701,111 @@ body:has(.tray) .toast {
 .kcal-head .kcal-of svg {
   margin-left: 6px;
 }
+
+/* Home title opens the month calendar. */
+.today-title {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.today-title svg {
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.cal {
+  padding: 4px 4px 8px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.cal-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cal-title b {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.cal-title span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 6px;
+  text-align: center;
+}
+
+.cal-wd {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 8px;
+  border-radius: 14px;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cal-day .done-tick,
+.cal-day .tick-empty {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+}
+
+.cal-day .tick-empty {
+  display: block;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong, #C9CDCB);
+}
+
+.cal-day.today > span {
+  color: var(--primary);
+}
+
+.cal-day.sel {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.cal-day.sel > span {
+  color: var(--on-primary);
+}
+
+.cal-day.sel .tick-empty {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.cal-day.future {
+  opacity: 0.4;
+}
+
+.cal-today {
+  width: 100%;
+  margin-top: 14px;
+}

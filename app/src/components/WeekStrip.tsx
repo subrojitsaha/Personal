@@ -39,7 +39,7 @@ export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d
 }
 
 /** Small illustrated tick for a day that has diary entries. */
-function DoneTick() {
+export function DoneTick() {
   return (
     <svg className="done-tick" viewBox="0 0 18 18" width="22" height="22" aria-label="Logged">
       <defs>
