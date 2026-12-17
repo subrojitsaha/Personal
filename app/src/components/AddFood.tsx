@@ -61,8 +61,8 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
   const mine = useMemo(() => foods.filter((f) => f.mine), [foods])
   const recent = useMemo(() => foods.filter((f) => f.lastUsed).sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0)).slice(0, 25), [foods])
 
-  const filter = <T extends { name: string }>(list: T[]) =>
-    q.trim() ? list.map((x) => ({ x, s: matchScore(x.name, q) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).map((y) => y.x) : list
+  const filter = <T extends { name: string; category?: string }>(list: T[]) =>
+    q.trim() ? list.map((x) => ({ x, s: Math.max(matchScore(x.name, q), x.category ? matchScore(x.category, q) * 0.9 : 0) })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).map((y) => y.x) : list
 
   async function searchOnline() {
     if (q.trim().length < 2) return
@@ -224,7 +224,10 @@ function FoodList({ title, foods, onPick, onQuick, justAdded, empty }: { title?:
           <div key={f.id} className={`food-row${justAdded === f.id ? ' added' : ''}`}>
             <button className="row" onClick={() => onPick(f)}>
               <div className="row-main">
-                <div className="row-title">{f.name}</div>
+                <div className="row-title">
+                  {f.name}
+                  {f.category && <span className="cat-tag">{f.category}</span>}
+                </div>
                 <div className="row-sub">
                   <b>{fmt(u ? ((f.n.kcal ?? 0) * u.grams) / 100 : f.n.kcal)} kcal</b> {u ? `per ${u.label}` : 'per 100 g'}
                   {f.brand ? `, ${f.brand}` : ''}

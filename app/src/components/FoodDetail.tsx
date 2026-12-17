@@ -157,7 +157,7 @@ export function FoodDetail({ food, date, meal: initialMeal }: { food: Food; date
       <div className="sheet-title">
         <div>
           <h2>{food.name}</h2>
-          {food.brand && <p>{food.brand}</p>}
+          {(food.brand || food.category) && <p>{[food.brand, food.category].filter(Boolean).join(', ')}</p>}
         </div>
         {food.mine ? (
           <button className="icon-btn" aria-label="Edit food" onClick={() => nav.push(<FoodEditor food={food} />)}>

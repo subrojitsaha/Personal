@@ -2053,3 +2053,15 @@ body:has(.tray) .toast {
     box-shadow: 0 0 0 1px var(--graphite-2) inset;
   }
 }
+
+.cat-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 2px;
+}

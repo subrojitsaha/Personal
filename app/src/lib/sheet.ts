@@ -89,6 +89,7 @@ export function rowsToFoods(rows: string[][]): Food[] {
   const iName = col('name')
   if (iName < 0) throw new Error('The sheet needs a Name column in row 1.')
   const iBrand = col('brand')
+  const iCat = col('category')
   const iLabel = col('servinglabel')
   const iServ = col('servingg')
   const foods: Food[] = []
@@ -105,12 +106,14 @@ export function rowsToFoods(rows: string[][]): Food[] {
     const per = withKcal(n)
     if (per.kcal == null) continue
     const brand = iBrand >= 0 ? (r[iBrand] ?? '').trim() : ''
+    const category = iCat >= 0 ? (r[iCat] ?? '').trim() : ''
     const g = iServ >= 0 ? Number(r[iServ]) : NaN
     const servings: Serving[] = Number.isFinite(g) && g > 0 ? [{ label: (iLabel >= 0 && r[iLabel]?.trim()) || '1 serving', grams: g }] : []
     foods.push({
       id: `sheet:${slug(name + (brand ? '-' + brand : ''))}`,
       name,
       brand: brand || undefined,
+      category: category || undefined,
       source: 'custom',
       n: per,
       servings,
@@ -145,7 +148,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
   for (const f of foods) {
     seen.add(f.id)
     const cur = await db.foods.get(f.id)
-    const same = cur && !cur.deleted && JSON.stringify([cur.name, cur.brand, cur.n, cur.servings]) === JSON.stringify([f.name, f.brand, f.n, f.servings])
+    const same = cur && !cur.deleted && JSON.stringify([cur.name, cur.brand, cur.category, cur.n, cur.servings]) === JSON.stringify([f.name, f.brand, f.category, f.n, f.servings])
     if (same) continue
     await save(db.foods, { ...f, lastUsed: cur?.lastUsed, lastAmount: cur?.lastAmount, lastUnit: cur?.lastUnit })
     if (cur && !cur.deleted) out.updated++

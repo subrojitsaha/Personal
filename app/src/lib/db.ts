@@ -29,6 +29,8 @@ export interface Serving {
 export interface Food extends Synced {
   name: string
   brand?: string
+  /** Free-text group from the food sheet, e.g. Snack or Protein. */
+  category?: string
   source: FoodSource
   /** Per 100 g. */
   n: Nutrients
