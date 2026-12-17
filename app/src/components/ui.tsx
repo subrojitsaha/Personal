@@ -143,6 +143,64 @@ export function useCountUp(target: number, ms = 450): number {
 }
 
 /** Row that reveals a delete action when swiped left. */
+/** Swipe right past the line to run an action, like Mail's swipe to mark read. */
+export function SwipeAction({ children, label, onAction }: { children: ReactNode; label: string; onAction: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const st = useRef<{ x: number; y: number; dx: number; id: number; locked?: 'x' | 'y' } | null>(null)
+  const [armed, setArmed] = useState(false)
+  const T = 110
+  const set = (x: number, anim: boolean) => {
+    if (!ref.current) return
+    ref.current.style.transition = anim ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : 'none'
+    ref.current.style.transform = `translateX(${x}px)`
+  }
+  return (
+    <div className={`swipe swipe-act${armed ? ' armed' : ''}`}>
+      <div className="swipe-go" aria-hidden>
+        <Icon name="copy" size={18} /> {label}
+      </div>
+      <div
+        ref={ref}
+        className="swipe-face"
+        onPointerDown={(e) => {
+          st.current = { x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId }
+        }}
+        onPointerMove={(e) => {
+          const s = st.current
+          if (!s || s.id !== e.pointerId) return
+          const dx = e.clientX - s.x
+          const dy = e.clientY - s.y
+          if (!s.locked && Math.abs(dx) + Math.abs(dy) > 8) {
+            s.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+            if (s.locked === 'x') (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+          }
+          if (s.locked !== 'x') return
+          s.dx = Math.max(0, Math.min(T * 1.6, dx))
+          set(s.dx, false)
+          setArmed(s.dx > T)
+        }}
+        onPointerUp={() => {
+          const s = st.current
+          st.current = null
+          set(0, true)
+          setArmed(false)
+          if (s?.locked === 'x' && s.dx > T) {
+            navigator.vibrate?.(10)
+            onAction()
+          }
+        }}
+        onPointerCancel={() => {
+          st.current = null
+          set(0, true)
+          setArmed(false)
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export function SwipeRow({ children, onDelete, onClick }: { children: ReactNode; onDelete: () => void; onClick: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const st = useRef<{ x: number; y: number; dx: number; locked?: 'x' | 'y' } | null>(null)

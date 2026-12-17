@@ -2348,3 +2348,27 @@ body:has(.tray) .toast {
   margin: 0 -4px;
   padding: 6px 8px 12px;
 }
+
+.swipe-go {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 18px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 650;
+  font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.swipe-act.armed .swipe-go {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.swipe-act .meal-empty {
+  padding: 10px 18px 8px;
+  margin: 0;
+}

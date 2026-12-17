@@ -6,7 +6,7 @@ import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
-import { Bar, Icon, SwipeRow, toast, useNav } from './ui'
+import { Bar, Icon, SwipeAction, SwipeRow, toast, useNav } from './ui'
 import { WeekStrip } from './WeekStrip'
 
 export function Today({ date, setDate }: { date: string; setDate: (d: string) => void }) {
@@ -215,19 +215,14 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
             </div>
             <div className="row-side">
               <div className="row-kcal">{fmt(n.kcal)} cal</div>
-              <div className="pcf">
-                <i className="p">P {fmt(n.protein)}</i>
-                <i className="c">C {fmt(n.carbs)}</i>
-                <i className="f">F {fmt(n.fat)}</i>
-              </div>
             </div>
           </SwipeRow>
         )
       })}
       {entries.length === 0 ? (
-        <button className="meal-empty" disabled={busy} onClick={copyYesterday}>
-          Nothing yet. Copy yesterday's {label.toLowerCase()}
-        </button>
+        <SwipeAction label={`Copy yesterday's ${label.toLowerCase()}`} onAction={() => !busy && void copyYesterday()}>
+          <p className="meal-empty">Nothing yet. Swipe right to copy yesterday's {label.toLowerCase()}</p>
+        </SwipeAction>
       ) : null}
     </section>
   )
