@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db, DEFAULT_GOALS, getSetting, save, setSetting, SYNCED_TABLES, type Goals } from '../lib/db'
-import { getSyncConfig, onSyncStatus, getSyncStatus, setupSQL, syncNow, testSync, type SyncConfig, type SyncStatus } from '../lib/sync'
+import { syncNow } from '../lib/sync'
 import { useGoals } from '../lib/stats'
 import { syncSheet } from '../lib/sheet'
 import { Icon, NumberInput, toast } from './ui'
@@ -13,8 +13,7 @@ export function Settings() {
       </div>
       <GoalsCard />
       <SheetCard />
-      <KeysCard />
-      <SyncCard />
+      <StepsCard />
       <BackupCard />
       <section className="card about">
         <h2 className="card-title">Food data</h2>
@@ -96,7 +95,7 @@ function SheetCard() {
     <section className="card">
       <h2 className="card-title">Food sheet</h2>
       <p className="muted small">
-        Foods in your MyPal Foods Google Sheet show up in Your foods. The app checks the sheet each time you open it. Send a label photo to Claude and it adds the row for you.
+        Foods in your MyPal Foods Google Sheet show up in My foods, and the Log tab fills your diary. The app checks the sheet every 15 seconds while it's open.
       </p>
       <label className="field">
         <span>Sheet link</span>
@@ -111,42 +110,47 @@ function SheetCard() {
   )
 }
 
-function KeysCard() {
-  const [ak, setAk] = useState('')
-  const [uk, setUk] = useState('')
-  useEffect(() => {
-    void getSetting('anthropicKey', '').then(setAk)
-    void getSetting('usdaKey', '').then(setUk)
-  }, [])
+const STEPS_SCRIPT = `// MyPal: receives today's steps from the Apple Health Shortcut.
+function doGet(e) {
+  var p = e.parameter;
+  var steps = Math.round(Number(p.steps));
+  if (!isFinite(steps)) return ContentService.createTextOutput('No steps');
+  var day = p.date || Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+  var sh = SpreadsheetApp.getActive().getSheetByName('Steps');
+  var rows = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] === day) {
+      sh.getRange(i + 1, 2).setValue(steps);
+      return ContentService.createTextOutput('Updated ' + day + ': ' + steps);
+    }
+  }
+  sh.appendRow([day, steps]);
+  return ContentService.createTextOutput('Added ' + day + ': ' + steps);
+}`
+
+function StepsCard() {
   return (
     <section className="card">
-      <h2 className="card-title">Keys (optional)</h2>
-      <p className="muted small">Only needed for scanning labels inside the app, which costs a little per scan. Without a key, send label photos to Claude and use the food sheet instead. Keys stay on this phone.</p>
-      <label className="field">
-        <span>Anthropic API key (label scanning)</span>
-        <input className="input" type="password" value={ak} onChange={(e) => setAk(e.target.value)} placeholder="sk-ant-…" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-      </label>
-      <label className="field">
-        <span>USDA API key (optional, removes the hourly limit)</span>
-        <input className="input" value={uk} onChange={(e) => setUk(e.target.value)} placeholder="DEMO_KEY" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-      </label>
-      <button
-        className="primary-btn"
-        onClick={async () => {
-          await setSetting('anthropicKey', ak.trim())
-          await setSetting('usdaKey', uk.trim())
-          toast('Keys saved')
-        }}
-      >
-        Save keys
-      </button>
+      <h2 className="card-title">Steps from Apple Health</h2>
+      <p className="muted small">
+        A web app can't read Apple Health directly, so an iPhone Shortcut reads today's steps and puts them in your food sheet's Steps tab. The app picks them up from there. One-time setup, about 10 minutes; full steps are in the setup guide.
+      </p>
+      <details className="raw">
+        <summary>1. Add the script to your sheet</summary>
+        <p className="muted small">In the sheet on a computer: Extensions, Apps Script. Replace everything with this, save, then Deploy, New deployment, type Web app, Execute as Me, Who has access Anyone. Copy the Web app URL.</p>
+        <button className="ghost-btn wide" onClick={() => copy(STEPS_SCRIPT, 'Script')}>
+          <Icon name="copy" size={16} /> Copy script
+        </button>
+      </details>
+      <details className="raw">
+        <summary>2. Make the Shortcut</summary>
+        <p className="muted small">
+          New shortcut: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum), Format Date (current date, custom yyyy-MM-dd), then Get Contents of URL: your Web app URL followed by ?steps=Sum&amp;date=Formatted Date. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) that run it immediately.
+        </p>
+      </details>
+      <p className="muted small">You can still type steps in yourself from Progress.</p>
     </section>
   )
-}
-
-function randomSecret() {
-  const b = crypto.getRandomValues(new Uint8Array(18))
-  return btoa(String.fromCharCode(...b)).replace(/[+/=]/g, '').slice(0, 24)
 }
 
 function copy(text: string, what: string) {
@@ -154,79 +158,6 @@ function copy(text: string, what: string) {
     () => toast(`${what} copied`),
     () => toast('Copy failed'),
   )
-}
-
-function SyncCard() {
-  const [c, setC] = useState<SyncConfig>({ url: '', key: '', secret: '' })
-  const [status, setStatus] = useState<SyncStatus>(getSyncStatus())
-  const [msg, setMsg] = useState('')
-  useEffect(() => {
-    void getSyncConfig().then((x) => setC(x ?? { url: '', key: '', secret: randomSecret() }))
-    return onSyncStatus(setStatus)
-  }, [])
-  const base = c.url.replace(/\/+$/, '')
-
-  async function connect() {
-    setMsg('Testing…')
-    const err = await testSync(c)
-    if (err) return setMsg(err)
-    await setSetting('sync', c)
-    setMsg('Connected. Syncing now.')
-    await syncNow()
-  }
-
-  return (
-    <section className="card">
-      <h2 className="card-title">
-        Sync and steps <SyncBadge s={status} />
-      </h2>
-      <p className="muted small">
-        Connect a free Supabase project to back up your diary, sync across devices, and receive steps from an iPhone Shortcut. Without it, everything stays on this phone and you enter steps by hand.
-      </p>
-      <label className="field">
-        <span>Project URL</span>
-        <input className="input" value={c.url} onChange={(e) => setC({ ...c, url: e.target.value.trim() })} placeholder="https://abcd.supabase.co" autoCapitalize="off" autoCorrect="off" />
-      </label>
-      <label className="field">
-        <span>Publishable (anon) key</span>
-        <input className="input" value={c.key} onChange={(e) => setC({ ...c, key: e.target.value.trim() })} placeholder="sb_publishable_… or eyJ…" autoCapitalize="off" autoCorrect="off" />
-      </label>
-      <label className="field">
-        <span>Private sync key (generated, keep it secret)</span>
-        <div className="amount-row">
-          <input className="input mono" value={c.secret} onChange={(e) => setC({ ...c, secret: e.target.value.trim() })} autoCapitalize="off" autoCorrect="off" />
-          <button className="ghost-btn" onClick={() => copy(c.secret, 'Sync key')}>
-            <Icon name="copy" size={16} />
-          </button>
-        </div>
-      </label>
-      <button className="ghost-btn wide" onClick={() => copy(setupSQL(c.secret), 'Setup SQL')}>
-        <Icon name="copy" size={16} /> Copy setup SQL for Supabase
-      </button>
-      <button className="primary-btn" disabled={!c.url || !c.key || !c.secret} onClick={connect}>
-        Connect and sync
-      </button>
-      {msg && <p className="hint">{msg}</p>}
-      {status.state === 'error' && <p className="error">{status.message}</p>}
-      {base && c.key && (
-        <details className="raw">
-          <summary>Values for the steps Shortcut</summary>
-          <p className="muted small">URL</p>
-          <button className="code" onClick={() => copy(`${base}/rest/v1/rpc/mypal_log_steps`, 'URL')}>{base}/rest/v1/rpc/mypal_log_steps</button>
-          <p className="muted small">Headers: apikey, Authorization (Bearer + key), x-mypal-key</p>
-          <button className="code" onClick={() => copy(c.key, 'Key')}>apikey = {c.key.slice(0, 18)}…</button>
-          <button className="code" onClick={() => copy(`Bearer ${c.key}`, 'Authorization')}>Authorization = Bearer {c.key.slice(0, 12)}…</button>
-          <button className="code" onClick={() => copy(c.secret, 'Sync key')}>x-mypal-key = {c.secret}</button>
-          <p className="muted small">JSON body: day (text, yyyy-MM-dd) and steps (number)</p>
-        </details>
-      )}
-    </section>
-  )
-}
-
-function SyncBadge({ s }: { s: SyncStatus }) {
-  const text = s.state === 'off' ? 'Off' : s.state === 'syncing' ? 'Syncing' : s.state === 'error' ? 'Error' : 'On'
-  return <span className={`badge ${s.state}`}>{text}</span>
 }
 
 function BackupCard() {

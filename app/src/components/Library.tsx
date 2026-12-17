@@ -15,7 +15,7 @@ export function Library() {
   return (
     <div className="screen">
       <div className="screen-title">
-        <h1>Your foods</h1>
+        <h1>Saved</h1>
         <button
           className="pill-btn"
           onClick={() => nav.push(tab === 'foods' ? <FoodEditor /> : <RecipeEditor recipe={{ id: uid(), name: '', items: [], servings: 1, updatedAt: 0 }} isNew />)}
@@ -25,8 +25,8 @@ export function Library() {
       </div>
       <Segmented
         options={[
-          { key: 'foods', label: `Foods (${foods.length})` },
-          { key: 'meals', label: `Meals (${recipes.length})` },
+          { key: 'foods', label: `My foods (${foods.length})` },
+          { key: 'meals', label: `My meals (${recipes.length})` },
         ]}
         value={tab}
         onChange={setTab}

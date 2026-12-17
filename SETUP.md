@@ -30,39 +30,35 @@ Columns: Name, Brand, Serving label, Serving g, then Calories kcal, Protein g, C
 
 Alternative if you'd rather not share by link: File > Share > Publish to web > Foods tab, CSV, Publish, and paste that CSV link into MyPal instead.
 
-## 3b. In-app label scanning (optional, paid Anthropic API key)
+## 4. Logging from chat
 
-Skip this if you use the food sheet. With a key, a Scan a label button appears when you add food.
+The sheet has three tabs:
 
-1. Go to https://console.anthropic.com, add a few dollars of credit, and create an API key.
-2. In MyPal: Settings > Keys, paste it, Save. The key stays on your phone only.
-3. Log flow: Add food > Scan label > photo > check the numbers > enter grams eaten > Log.
+- **Foods**: one food per row, values per 100 g. The "My foods" column decides whether a food shows in My foods (Yes) or is a one-off used only for diary entries (No).
+- **Log**: one row per thing you ate (ID, Date, Meal, Food, Brand, Amount, Unit). Each row becomes a diary entry. Say "add it to my diary" in the Food Log chat and Claude writes the row.
+- **Steps**: Date and Steps, filled by the Apple Health Shortcut below.
 
-## 4. Sync and automatic steps (free Supabase project)
+The app checks all three every 15 seconds while it's open.
 
-Without this, data lives only on the phone (use Settings > Backup > Export now and then) and you type steps in Progress.
+## 5. Steps from Apple Health (free, about 10 minutes, once)
 
-1. Create a free project at https://supabase.com (any region, Mumbai is closest).
-2. In MyPal: Settings > Sync and steps. A private sync key is already generated.
-3. Tap **Copy setup SQL for Supabase**. In Supabase open SQL Editor, paste, Run.
-4. In Supabase, Project Settings > API: copy the Project URL and the publishable (anon) key into MyPal. Tap **Connect and sync**.
+A web app can't read Apple Health, so a Shortcut sends today's steps to the sheet.
 
-### iPhone Shortcut for steps
+**Script (on a computer):**
+1. Open the MyPal Foods sheet. Extensions > Apps Script.
+2. Delete what's there and paste the script from MyPal > Settings > Steps from Apple Health > Copy script. Save.
+3. Deploy > New deployment > gear icon > Web app. Execute as: Me. Who has access: Anyone. Deploy, allow access, and copy the Web app URL (ends in `/exec`).
+4. Test it: open `<that URL>?steps=123` in a browser. It should say "Added …". Then delete that row from the Steps tab.
 
-In MyPal, Settings > Sync and steps > **Values for the steps Shortcut** has every value below; tap one to copy it.
+**Shortcut (on iPhone, Shortcuts app):**
+1. New shortcut called "MyPal steps".
+2. Find Health Samples: Type is Steps, Start Date is Today.
+3. Calculate Statistics: Sum of Health Samples.
+4. Format Date: Current Date, Custom format `yyyy-MM-dd`.
+5. Get Contents of URL: `<your /exec URL>?steps=` then insert the Statistics variable, then `&date=` then the Formatted Date variable.
+6. Run it once and allow Health access.
 
-1. Shortcuts app > Automation > **+** > Time of Day > 11:30 PM, Daily > **Run Immediately**.
-2. Add these actions:
-   - **Find Health Samples**: Type is Steps, Start Date is today. (Allow Health access when asked.)
-   - **Calculate Statistics**: Sum of Health Samples.
-   - **Format Date**: Current Date, Custom format `yyyy-MM-dd`.
-   - **Get Contents of URL**: the URL from MyPal. Method **POST**.
-     Headers: `apikey` = key, `Authorization` = `Bearer <key>`, `x-mypal-key` = your sync key.
-     Request Body: JSON, `day` (Text) = Formatted Date, `steps` (Number) = Statistics.
-3. Run it once by hand and open MyPal. Today's steps should appear.
-4. Add two more automations with the same actions (for example 1 PM and 7 PM) if you want steps to update during the day.
-
-Supabase pauses free projects after 7 days without requests; the daily Shortcut keeps it awake.
+**Automation:** Shortcuts > Automation > New > Time of Day, for example 1 PM, run "MyPal steps", set to Run Immediately. Add the same for 6 PM and 10 PM. Health data can't be read while the phone is locked, so a run can skip; the next one catches up, since it always sends the day's total.
 
 ## Food data
 

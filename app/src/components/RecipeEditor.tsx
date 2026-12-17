@@ -19,7 +19,7 @@ export function RecipeEditor({ recipe, isNew }: { recipe: Recipe; isNew?: boolea
     if (!name.trim()) return toast('Give the meal a name')
     if (!items.length) return toast('Add at least one item')
     await save(db.recipes, { ...recipe, name: name.trim(), servings: servings || 1, cookedGrams: cooked || undefined, items })
-    toast(isNew ? 'Meal saved' : 'Meal updated')
+    toast(isNew ? 'Saved to My meals' : 'Meal updated')
     nav.pop()
   }
 

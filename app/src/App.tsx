@@ -21,7 +21,7 @@ type Tab = 'today' | 'library' | 'progress' | 'settings'
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'today', label: 'Diary', icon: 'home' },
-  { key: 'library', label: 'Foods', icon: 'book' },
+  { key: 'library', label: 'Saved', icon: 'book' },
   { key: 'progress', label: 'Progress', icon: 'chart' },
   { key: 'settings', label: 'Settings', icon: 'gear' },
 ]

@@ -266,11 +266,47 @@ async function syncLog(rows: LogRow[] | null): Promise<number> {
   return n
 }
 
+/** Steps tab: Date, Steps. Filled by the Apple Health Shortcut through the sheet's Apps Script. */
+async function syncSteps(url: string): Promise<number> {
+  const u = csvUrl(url, 'Steps')
+  if (!u) return 0
+  let rows: string[][]
+  try {
+    const res = await fresh(u)
+    if (!res.ok) return 0
+    const text = await res.text()
+    if (text.trimStart().startsWith('<')) return 0
+    rows = parseCSV(text)
+  } catch {
+    return 0
+  }
+  const head = (rows[0] ?? []).map(key)
+  const iDate = head.indexOf('date')
+  const iSteps = head.indexOf('steps')
+  // gviz returns the first tab when "Steps" is missing; only a Date + Steps header counts.
+  if (iDate < 0 || iSteps < 0 || head.includes('meal') || head.includes('name')) return 0
+  let n = 0
+  for (const r of rows.slice(1)) {
+    let date = (r[iDate] ?? '').trim()
+    const dmy = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+    if (dmy) date = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`
+    const steps = Math.round(Number((r[iSteps] ?? '').replace(/,/g, '')))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(steps) || steps < 0) continue
+    const cur = await db.steps.get(date)
+    // A number you typed in yourself wins unless Health reports more.
+    if (cur && (cur.steps === steps || (cur.source === 'manual' && cur.steps > steps))) continue
+    await save(db.steps, { id: date, date, steps, source: 'health', updatedAt: 0 })
+    n++
+  }
+  return n
+}
+
 export async function syncSheet(): Promise<SheetResult | null> {
   const url = await getSetting<string>('sheetUrl', '')
   if (!url) return null
   // Both tabs download at once.
   const logRows = fetchLog(url)
+  const steps = syncSteps(url)
   let res: Response
   try {
     res = await fresh(csvUrl(url))
@@ -299,6 +335,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
     out.removed++
   }
   out.logged = await syncLog(await logRows)
+  await steps
   await setSetting('sheetLastSync', Date.now())
   return out
 }

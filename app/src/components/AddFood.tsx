@@ -153,7 +153,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
               <Icon name="sync" size={20} />
               <span>
                 <b>{pulling ? 'Pulling your sheet' : 'Pull new foods from your sheet'}</b>
-                <small>Labels you sent to Claude show up in Your foods</small>
+                <small>Foods you send to Claude show up here</small>
               </span>
             </button>
           ) : (
@@ -178,8 +178,8 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
         <Segmented
           options={[
             { key: 'all', label: q ? 'All' : 'Recent' },
-            { key: 'mine', label: 'Your foods' },
-            { key: 'meals', label: 'Meals' },
+            { key: 'mine', label: 'My foods' },
+            { key: 'meals', label: 'My meals' },
           ]}
           value={tab}
           onChange={setTab}
@@ -188,8 +188,8 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
         {tab === 'all' && (
           <>
             {!q && !recent.length && !mine.length && <p className="hint">What you log shows up here, ready for one-tap adding.</p>}
-            {!q && mine.some((f) => !f.lastUsed) && <FoodList title="Your foods" foods={mine.filter((f) => !f.lastUsed).sort((a, b) => a.name.localeCompare(b.name))} onPick={open} onQuick={quick} justAdded={justAdded} />}
-            {q && myMatches.length > 0 && <FoodList title="Your foods" foods={myMatches.slice(0, 8)} onPick={open} onQuick={quick} justAdded={justAdded} />}
+            {!q && mine.some((f) => !f.lastUsed) && <FoodList title="My foods" foods={mine.filter((f) => !f.lastUsed).sort((a, b) => a.name.localeCompare(b.name))} onPick={open} onQuick={quick} justAdded={justAdded} />}
+            {q && myMatches.length > 0 && <FoodList title="My foods" foods={myMatches.slice(0, 8)} onPick={open} onQuick={quick} justAdded={justAdded} />}
             {q && recipeMatches.length > 0 && <RecipeList recipes={recipeMatches.slice(0, 5)} onPick={openRecipe} />}
             {recentMatches.length > 0 && <FoodList title={q ? 'Recent' : 'Recently logged'} foods={recentMatches.slice(0, q ? 6 : 25)} onPick={open} onQuick={quick} justAdded={justAdded} />}
             {q.trim().length >= 2 && <FoodList title="Indian ingredients (IFCT)" foods={ifct.filter((f) => !recentMatches.some((r) => r.id === f.id) && !myMatches.some((r) => r.id === f.id))} onPick={open} onQuick={quick} justAdded={justAdded} empty="No match in IFCT." />}
@@ -212,7 +212,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
           </>
         )}
         {tab === 'mine' && (myMatches.length ? <FoodList foods={myMatches} onPick={open} onQuick={quick} justAdded={justAdded} /> : <p className="hint">Foods you create or scan land here.</p>)}
-        {tab === 'meals' && (recipeMatches.length ? <RecipeList recipes={recipeMatches} onPick={openRecipe} /> : <p className="hint">No meals yet. Build one in the Foods tab, or tap Save as a meal under a logged meal.</p>)}
+        {tab === 'meals' && (recipeMatches.length ? <RecipeList recipes={recipeMatches} onPick={openRecipe} /> : <p className="hint">No saved meals yet. Build one in Saved, or tap Save as a meal under a logged meal.</p>)}
       </div>
       {added.length > 0 && (
         <div className="tray">
@@ -265,7 +265,7 @@ function FoodList({ title, foods, onPick, onQuick, justAdded, empty }: { title?:
 function RecipeList({ recipes, onPick }: { recipes: Recipe[]; onPick: (r: Recipe) => void }) {
   return (
     <div className="list">
-      <h3 className="list-title">Meals</h3>
+      <h3 className="list-title">My meals</h3>
       {recipes.map((r) => (
         <button key={r.id} className="row" onClick={() => onPick(r)}>
           <div className="row-main">
