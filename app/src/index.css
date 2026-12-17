@@ -3062,3 +3062,56 @@ body:has(.tray) .toast {
 .streak-cards.one {
   grid-template-columns: 1fr;
 }
+
+/* Home steps widget. */
+.steps-widget {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: 16px 20px;
+}
+
+.steps-widget .mini-ring-in svg {
+  color: #2BA4D9;
+}
+
+.steps-widget .mini-ring em:empty {
+  display: none;
+}
+
+.sw-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sw-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sw-text b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-text b small {
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sw-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mini-ring-in svg {
+  position: static;
+}

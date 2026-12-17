@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
-import { totals, useEntries, useGoals, useStreaks } from '../lib/stats'
+import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
@@ -15,6 +15,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   const nav = useNav()
   const entries = useEntries(date)
   const goals = useGoals()
+  const steps = useSteps(date)
   const streaks = useStreaks()
   const t = totals(entries)
   const eaten = t.kcal ?? 0
@@ -66,6 +67,26 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
       <button className="more-link" onClick={() => nav.push(<NutrientsDay date={date} />)}>
         More nutrients <Icon name="chevron-right" size={14} />
       </button>
+
+      <section className="steps-widget" aria-label="Steps">
+        <MiniRing value={steps ?? 0} max={goals.steps} color="var(--steps, #2BA4D9)" label="">
+          <Icon name="foot" size={20} />
+        </MiniRing>
+        <div className="sw-text">
+          <span className="sw-label">Steps</span>
+          <b>
+            {(steps ?? 0).toLocaleString()}
+            <small>/{goals.steps.toLocaleString()}</small>
+          </b>
+          <span className="sw-sub">
+            {steps == null
+              ? 'No steps yet. Set up Apple Health in Settings.'
+              : steps >= goals.steps
+                ? 'Goal reached'
+                : `${(goals.steps - steps).toLocaleString()} to go`}
+          </span>
+        </div>
+      </section>
 
       <section className="meals-section">
         <div className="section-head">
@@ -228,7 +249,7 @@ function MiniRing({ value, max, color, label, children }: { value: number; max: 
       <svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
         <circle cx="38" cy="38" r={r} fill="none" stroke="var(--track)" strokeWidth="6" />
         <circle cx="38" cy="38" r={r} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
-          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 38 38)" />
+          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 38 38)" opacity={p > 0 ? 1 : 0} />
       </svg>
       <span className="mini-ring-in">
         {children}

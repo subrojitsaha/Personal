@@ -1,6 +1,6 @@
 # MyPal setup
 
-MyPal is a personal food and macro tracker that runs as a web app saved to your iPhone Home Screen.
+MyPal is a personal food, macro and step tracker that runs as a web app saved to your iPhone Home Screen.
 App code: `app/`. Built site: `docs/` (served by GitHub Pages).
 
 ## 1. Turn on GitHub Pages (one time, 30 seconds)
@@ -36,9 +36,29 @@ The sheet has three tabs:
 
 - **Foods**: one food per row, values per 100 g. The "My foods" column decides whether a food shows in My foods (Yes) or is a one-off used only for diary entries (No).
 - **Log**: one row per thing you ate (ID, Date, Meal, Food, Brand, Amount, Unit). Each row becomes a diary entry. Say "add it to my diary" in the Food Log chat and Claude writes the row.
+- **Steps**: Date and Steps, filled by the Apple Health Shortcut below.
 
 The app checks all three every 15 seconds while it's open.
 
+## 5. Steps from Apple Health (free, about 10 minutes, once)
+
+A web app can't read Apple Health, so a Shortcut sends today's steps to the sheet.
+
+**Script (on a computer):**
+1. Open the MyPal Foods sheet. Extensions > Apps Script.
+2. Delete what's there and paste the script from MyPal > Settings > Steps from Apple Health > Copy script. Save.
+3. Deploy > New deployment > gear icon > Web app. Execute as: Me. Who has access: Anyone. Deploy, allow access, and copy the Web app URL (ends in `/exec`).
+4. Test it: open `<that URL>?steps=123` in a browser. It should say "Added …". Then delete that row from the Steps tab.
+
+**Shortcut (on iPhone, Shortcuts app):**
+1. New shortcut called "MyPal steps".
+2. Find Health Samples: Type is Steps, Start Date is Today.
+3. Calculate Statistics: Sum of Health Samples.
+4. Format Date: Current Date, Custom format `yyyy-MM-dd`.
+5. Get Contents of URL: `<your /exec URL>?steps=` then insert the Statistics variable, then `&date=` then the Formatted Date variable.
+6. Run it once and allow Health access.
+
+**Automation:** Shortcuts > Automation > New > Time of Day, for example 1 PM, run "MyPal steps", set to Run Immediately. Add the same for 6 PM and 10 PM. Health data can't be read while the phone is locked, so a run can skip; the next one catches up, since it always sends the day's total.
 
 ## Food data
 
