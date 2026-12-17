@@ -2638,3 +2638,7 @@ body:has(.tray) .toast {
 .kcal-of svg {
   color: var(--haldi);
 }
+
+.day-mini {
+  border-radius: var(--r-lg);
+}
