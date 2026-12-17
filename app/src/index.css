@@ -3138,3 +3138,22 @@ body:has(.tray) .toast {
 .sw-sync:active {
   transform: scale(0.95);
 }
+
+.steps-widget .mini-ring {
+  width: 56px;
+  height: 56px;
+}
+
+.steps-widget .mini-ring > svg {
+  width: 56px;
+  height: 56px;
+}
+
+.steps-widget .mini-ring-in svg {
+  width: 16px;
+  height: 16px;
+}
+
+.steps-widget {
+  padding: 14px 18px;
+}
