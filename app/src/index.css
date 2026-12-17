@@ -2545,3 +2545,13 @@ body:has(.tray) .toast {
 .day-mini .dm-cal {
   margin-right: 20px;
 }
+
+.day-mini {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 24px 12px 12px;
+}
+
+.day-mini .dm-cal {
+  margin-right: 0;
+}
