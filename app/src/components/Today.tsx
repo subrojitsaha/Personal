@@ -131,7 +131,6 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
       <div className="mc-main">
         <div className="mc-head">
           <h2>{label}</h2>
-          {entries.length > 0 && <span className="mc-kcal">{Math.round(t.kcal ?? 0)} cal</span>}
         </div>
         {entries.length ? (
           <>
@@ -144,6 +143,7 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
           <p className="mc-items muted">Nothing yet</p>
         )}
       </div>
+      {entries.length > 0 && <span className="mc-kcal">{Math.round(t.kcal ?? 0)} cal</span>}
       <button
         className="meal-add"
         aria-label={`Add to ${label}`}
