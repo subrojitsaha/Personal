@@ -3058,3 +3058,7 @@ body:has(.tray) .toast {
     color: #FFD9BD;
   }
 }
+
+.streak-cards.one {
+  grid-template-columns: 1fr;
+}

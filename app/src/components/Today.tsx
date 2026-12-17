@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
-import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
+import { totals, useEntries, useGoals, useStreaks } from '../lib/stats'
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
@@ -15,7 +15,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   const nav = useNav()
   const entries = useEntries(date)
   const goals = useGoals()
-  const steps = useSteps(date)
   const streaks = useStreaks()
   const t = totals(entries)
   const eaten = t.kcal ?? 0
@@ -57,11 +56,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
             </b>
           </div>
           <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
-          {steps != null && (
-            <div className="kcal-sum">
-              <span className="kcal-steps">{steps.toLocaleString()} steps</span>
-            </div>
-          )}
         </div>
         <div className="hero-macros">
           <Macro label="Protein" value={t.protein ?? 0} goal={goals.protein} color="var(--protein)" />

@@ -267,7 +267,9 @@ async function syncLog(rows: LogRow[] | null): Promise<number> {
 }
 
 /** Steps tab: Date, Steps. Filled by the Apple Health Shortcut through the sheet's Apps Script. */
-async function syncSteps(url: string): Promise<number> {
+// Steps tracking was removed from the app (kept for reference).
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function syncSteps(url: string): Promise<number> {
   const u = csvUrl(url, 'Steps')
   if (!u) return 0
   let rows: string[][]
@@ -306,7 +308,6 @@ export async function syncSheet(): Promise<SheetResult | null> {
   if (!url) return null
   // Both tabs download at once.
   const logRows = fetchLog(url)
-  const steps = syncSteps(url)
   let res: Response
   try {
     res = await fresh(csvUrl(url))
@@ -335,7 +336,6 @@ export async function syncSheet(): Promise<SheetResult | null> {
     out.removed++
   }
   out.logged = await syncLog(await logRows)
-  await steps
   await setSetting('sheetLastSync', Date.now())
   return out
 }

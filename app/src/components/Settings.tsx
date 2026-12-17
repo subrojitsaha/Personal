@@ -3,7 +3,7 @@ import { db, DEFAULT_GOALS, getSetting, save, setSetting, SYNCED_TABLES, type Go
 import { syncNow } from '../lib/sync'
 import { useGoals } from '../lib/stats'
 import { syncSheet } from '../lib/sheet'
-import { Icon, NumberInput, toast } from './ui'
+import { NumberInput, toast } from './ui'
 
 export function Settings() {
   return (
@@ -13,7 +13,6 @@ export function Settings() {
       </div>
       <GoalsCard />
       <SheetCard />
-      <StepsCard />
       <BackupCard />
       <section className="card about">
         <h2 className="card-title">Food data</h2>
@@ -61,7 +60,7 @@ function GoalsCard() {
       <span>{label}</span>
       <NumberInput value={split[k]} onChange={(v) => setSplit({ ...split, [k]: v ?? 0 })} />
       <em>%</em>
-      <strong className="grams">{grams[k]} g</strong>
+      <strong className="grams">{grams[k]}g</strong>
     </label>
   )
   return (
@@ -79,11 +78,6 @@ function GoalsCard() {
       <p className={`split-total${total === 100 ? '' : ' bad'}`}>
         {total === 100 ? 'Adds up to 100%' : `Adds up to ${total}%. Make it 100% to save.`}
       </p>
-      <label className="nline">
-        <span>Steps</span>
-        <NumberInput value={steps} onChange={(v) => setSteps(v ?? 0)} />
-        <em>steps</em>
-      </label>
       <button
         className="primary-btn"
         disabled={total !== 100 || !kcal}
@@ -142,55 +136,7 @@ function SheetCard() {
   )
 }
 
-const STEPS_SCRIPT = `// MyPal: receives today's steps from the Apple Health Shortcut.
-function doGet(e) {
-  var p = e.parameter;
-  var steps = Math.round(Number(p.steps));
-  if (!isFinite(steps)) return ContentService.createTextOutput('No steps');
-  var day = p.date || Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
-  var sh = SpreadsheetApp.getActive().getSheetByName('Steps');
-  var rows = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues();
-  for (var i = 1; i < rows.length; i++) {
-    if (rows[i][0] === day) {
-      sh.getRange(i + 1, 2).setValue(steps);
-      return ContentService.createTextOutput('Updated ' + day + ': ' + steps);
-    }
-  }
-  sh.appendRow([day, steps]);
-  return ContentService.createTextOutput('Added ' + day + ': ' + steps);
-}`
 
-function StepsCard() {
-  return (
-    <section className="card">
-      <h2 className="card-title">Steps from Apple Health</h2>
-      <p className="muted small">
-        A web app can't read Apple Health directly, so an iPhone Shortcut reads today's steps and puts them in your food sheet's Steps tab. The app picks them up from there. One-time setup, about 10 minutes; full steps are in the setup guide.
-      </p>
-      <details className="raw">
-        <summary>1. Add the script to your sheet</summary>
-        <p className="muted small">In the sheet on a computer: Extensions, Apps Script. Replace everything with this, save, then Deploy, New deployment, type Web app, Execute as Me, Who has access Anyone. Copy the Web app URL.</p>
-        <button className="ghost-btn wide" onClick={() => copy(STEPS_SCRIPT, 'Script')}>
-          <Icon name="copy" size={16} /> Copy script
-        </button>
-      </details>
-      <details className="raw">
-        <summary>2. Make the Shortcut</summary>
-        <p className="muted small">
-          New shortcut: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum), Format Date (current date, custom yyyy-MM-dd), then Get Contents of URL: your Web app URL followed by ?steps=Sum&amp;date=Formatted Date. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) that run it immediately.
-        </p>
-      </details>
-      <p className="muted small">You can still type steps in yourself from Progress.</p>
-    </section>
-  )
-}
-
-function copy(text: string, what: string) {
-  void navigator.clipboard.writeText(text).then(
-    () => toast(`${what} copied`),
-    () => toast('Copy failed'),
-  )
-}
 
 function BackupCard() {
   async function exportAll() {
