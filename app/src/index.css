@@ -2951,3 +2951,8 @@ body:has(.tray) .toast {
   font-weight: 600;
   color: var(--primary);
 }
+
+.more-link {
+  align-self: center;
+  margin: -6px 0 0;
+}
