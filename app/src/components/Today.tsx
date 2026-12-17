@@ -131,6 +131,7 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
 
 /** Full diary for one day: every meal, every dish, in order. */
 export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
+  const nav = useNav()
   const entries = useEntries(date)
   const t = totals(entries)
   const ref = useRef<HTMLDivElement>(null)
@@ -144,10 +145,15 @@ export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
   return (
     <div className="panel-body diary" ref={ref}>
       <div className="diary-head">
-        <h2>Diary</h2>
-        <span className="muted small">
-          {friendlyDate(date)}, {Math.round(t.kcal ?? 0).toLocaleString()} cal
-        </span>
+        <div>
+          <h2>Diary</h2>
+          <span className="muted small">
+            {friendlyDate(date)}, {Math.round(t.kcal ?? 0).toLocaleString()} cal
+          </span>
+        </div>
+        <button className="link-btn strong" onClick={nav.pop}>
+          Done
+        </button>
       </div>
       <div className="diary-meals">
         {MEAL_SLOTS.map((m) => (

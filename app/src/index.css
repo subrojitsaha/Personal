@@ -2214,9 +2214,20 @@ body:has(.tray) .toast {
 
 .diary-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   padding: 0 4px 12px;
+}
+
+.diary-head .link-btn {
+  color: var(--primary);
+  font-weight: 650;
+  font-size: 16px;
+}
+
+.diary-head span {
+  display: block;
+  margin-top: 2px;
 }
 
 .diary-head h2 {
@@ -2321,4 +2332,19 @@ body:has(.tray) .toast {
 
 .pcf i::before {
   display: none;
+}
+
+/* The diary opens as a full-height sheet. */
+.sheet:has(.diary) {
+  height: calc(100dvh - var(--safe-top) - 10px);
+  max-height: none;
+}
+
+.sheet .diary-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  margin: 0 -4px;
+  padding: 6px 8px 12px;
 }
