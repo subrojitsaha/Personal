@@ -3036,3 +3036,25 @@ body:has(.tray) .toast {
   transition: none;
   background: rgba(107, 78, 240, 0.2);
 }
+
+/* Streak pill: warm peach to match the flame, not purple. */
+.streak-pill.alive {
+  background: #FFE3CC;
+  color: #5A2A0C;
+}
+
+.streak-pill.alive b,
+.streak-pill.alive .streak-word {
+  color: #5A2A0C;
+}
+
+@media (prefers-color-scheme: dark) {
+  .streak-pill.alive {
+    background: #4A2A18;
+  }
+
+  .streak-pill.alive b,
+  .streak-pill.alive .streak-word {
+    color: #FFD9BD;
+  }
+}
