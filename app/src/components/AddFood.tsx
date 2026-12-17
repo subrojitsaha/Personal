@@ -41,7 +41,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
     setPulling(true)
     try {
       const r = await syncSheet()
-      toast(r && (r.added || r.updated) ? `${r.added + r.updated} food${r.added + r.updated === 1 ? '' : 's'} from your sheet` : 'Your sheet is up to date')
+      toast(r && (r.added || r.updated || r.logged) ? [r.added + r.updated && `${r.added + r.updated} food${r.added + r.updated === 1 ? '' : 's'}`, r.logged && `${r.logged} logged`].filter(Boolean).join(', ') + ' from your sheet' : 'Your sheet is up to date')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not read the sheet')
     }

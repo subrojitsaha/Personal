@@ -1,4 +1,5 @@
-import { db, getSetting, save, setSetting, type Food, type Serving } from './db'
+import { db, getSetting, MEAL_SLOTS, save, setSetting, type Entry, type Food, type MealSlot, type Serving } from './db'
+import { scale } from './nutrients'
 import type { NutrientKey, Nutrients } from './nutrients'
 import { withKcal } from './nutrients'
 
@@ -70,11 +71,11 @@ export function parseCSV(text: string): string[][] {
 }
 
 /** Accept a normal sheet link, a published CSV link, or a gviz link. */
-export function csvUrl(input: string): string {
+export function csvUrl(input: string, tab = 'Foods'): string {
   const url = input.trim()
-  if (/output=csv|tqx=out:csv/.test(url)) return url
   const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/)
-  if (m && m[1] !== 'e') return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&sheet=Foods`
+  if (m && m[1] !== 'e') return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`
+  if (tab !== 'Foods') return ''
   return url
 }
 
@@ -128,6 +129,130 @@ export interface SheetResult {
   added: number
   updated: number
   removed: number
+  /** Diary entries created or changed from the Log tab. */
+  logged: number
+}
+
+export interface LogRow {
+  id: string
+  date: string
+  meal: MealSlot
+  food: string
+  brand: string
+  amount: number
+  unit: string
+  hash: string
+}
+
+function mealOf(s: string): MealSlot | null {
+  const k = s.trim().toLowerCase()
+  if (k.startsWith('snack')) return 'snacks'
+  return MEAL_SLOTS.find((m) => m.key === k)?.key ?? null
+}
+
+/** Log tab: ID, Date (YYYY-MM-DD), Meal, Food, Brand, Amount, Unit. Returns null when the tab isn't a log. */
+export function rowsToLog(rows: string[][]): LogRow[] | null {
+  if (!rows.length) return null
+  const head = rows[0].map(key)
+  const col = (k: string) => head.indexOf(k)
+  const [iId, iDate, iMeal, iFood, iBrand, iAmt, iUnit] = ['id', 'date', 'meal', 'food', 'brand', 'amount', 'unit'].map(col)
+  // gviz falls back to the first tab when "Log" doesn't exist, so insist on the log's own columns.
+  if (iDate < 0 || iMeal < 0 || iFood < 0) return null
+  const out: LogRow[] = []
+  const seen = new Map<string, number>()
+  for (const r of rows.slice(1)) {
+    const cell = (i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
+    let date = cell(iDate)
+    const dmy = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+    if (dmy) date = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`
+    const meal = mealOf(cell(iMeal))
+    const food = cell(iFood)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !meal || !food) continue
+    const amount = Number(cell(iAmt).replace(/,/g, '')) || 1
+    const unit = cell(iUnit)
+    const hash = [date, meal, food, cell(iBrand), amount, unit].join('|')
+    let id = cell(iId)
+    if (!id) {
+      const n = (seen.get(hash) ?? 0) + 1
+      seen.set(hash, n)
+      id = `${hash}|${n}`
+    }
+    out.push({ id: slug(id), date, meal, food, brand: cell(iBrand), amount, unit, hash })
+  }
+  return out
+}
+
+function findFood(foods: Food[], name: string, brand: string): Food | undefined {
+  const n = name.toLowerCase()
+  const b = brand.toLowerCase()
+  return (
+    foods.find((f) => f.name.toLowerCase() === n && (f.brand ?? '').toLowerCase() === b) ??
+    foods.find((f) => f.name.toLowerCase() === n && f.id.startsWith('sheet:')) ??
+    foods.find((f) => f.name.toLowerCase() === n)
+  )
+}
+
+async function syncLog(url: string): Promise<number> {
+  const u = csvUrl(url, 'Log')
+  if (!u) return 0
+  let rows: LogRow[] | null
+  try {
+    const res = await fetch(u, { cache: 'no-store' })
+    if (!res.ok) return 0
+    const text = await res.text()
+    if (text.trimStart().startsWith('<')) return 0
+    rows = rowsToLog(parseCSV(text))
+  } catch {
+    return 0
+  }
+  if (!rows) return 0
+  const foods = await db.foods.filter((f) => !f.deleted).toArray()
+  let n = 0
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const id = `sheetlog:${row.id}`
+    seen.add(id)
+    const cur = await db.entries.get(id)
+    // Removed in the app: leave it removed. Unchanged row: leave any edits made in the app.
+    if (cur && (cur.deleted || cur.src === row.hash)) continue
+    const food = findFood(foods, row.food, row.brand)
+    if (!food) continue
+    const units = [...food.servings, { label: 'g', grams: 1 }]
+    const want = row.unit.toLowerCase()
+    const unit =
+      want === 'g' || want === 'gram' || want === 'grams'
+        ? units[units.length - 1]
+        : (units.find((x) => x.label.toLowerCase() === want) ?? (food.servings[0] ? food.servings[0] : { label: 'g', grams: 1 }))
+    const amount = !want && !food.servings[0] ? 100 : row.amount
+    const entry: Entry = {
+      id,
+      date: row.date,
+      meal: row.meal,
+      name: food.name,
+      sub: food.brand,
+      source: food.source,
+      refId: food.id,
+      amount,
+      unit: unit.label,
+      gramsPerUnit: unit.grams,
+      per: scale(food.n, unit.grams / 100),
+      per100: food.n,
+      servings: food.servings,
+      createdAt: cur?.createdAt ?? Date.now(),
+      updatedAt: 0,
+      src: row.hash,
+    }
+    await save(db.entries, entry)
+    if (!food.lastUsed) await save(db.foods, { ...food, lastUsed: Date.now(), lastAmount: amount, lastUnit: unit.label })
+    n++
+  }
+  // A row deleted from the Log tab removes its diary entry.
+  const stale = await db.entries.filter((e) => e.id.startsWith('sheetlog:') && !e.deleted && !seen.has(e.id)).toArray()
+  for (const e of stale) {
+    await save(db.entries, { ...e, deleted: true })
+    n++
+  }
+  return n
 }
 
 export async function syncSheet(): Promise<SheetResult | null> {
@@ -143,7 +268,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
   const text = await res.text()
   if (text.trimStart().startsWith('<')) throw new Error('Got a sign-in page instead of data. Share the sheet as "Anyone with the link can view".')
   const foods = rowsToFoods(parseCSV(text))
-  const out: SheetResult = { added: 0, updated: 0, removed: 0 }
+  const out: SheetResult = { added: 0, updated: 0, removed: 0, logged: 0 }
   const seen = new Set<string>()
   for (const f of foods) {
     seen.add(f.id)
@@ -160,12 +285,13 @@ export async function syncSheet(): Promise<SheetResult | null> {
     await save(db.foods, { ...f, deleted: true })
     out.removed++
   }
+  out.logged = await syncLog(url)
   await setSetting('sheetLastSync', Date.now())
   return out
 }
 
-/** Pull the sheet when the app opens, at most every 10 minutes. */
-export async function maybeSyncSheet(minGapMs = 10 * 60 * 1000) {
+/** Pull the sheet when the app opens or comes back, at most once a minute. */
+export async function maybeSyncSheet(minGapMs = 60 * 1000) {
   const last = await getSetting<number>('sheetLastSync', 0)
   if (Date.now() - last < minGapMs) return
   try {

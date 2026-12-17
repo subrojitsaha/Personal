@@ -83,7 +83,7 @@ function SheetCard() {
     try {
       const r = await syncSheet()
       if (r) {
-        const parts = [r.added && `${r.added} new`, r.updated && `${r.updated} updated`, r.removed && `${r.removed} removed`].filter(Boolean)
+        const parts = [r.added && `${r.added} new`, r.updated && `${r.updated} updated`, r.removed && `${r.removed} removed`, r.logged && `${r.logged} diary entr${r.logged === 1 ? 'y' : 'ies'} from Log`].filter(Boolean)
         setMsg(parts.length ? `Done: ${parts.join(', ')}.` : 'Already up to date.')
         setLast(Date.now())
       }

@@ -78,6 +78,8 @@ export interface Entry extends Synced {
   per100?: Nutrients
   servings?: Serving[]
   createdAt: number
+  /** For entries from the sheet's Log tab: the row as last imported. */
+  src?: string
 }
 
 export interface StepDay extends Synced {
