@@ -136,7 +136,7 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
         {entries.length ? (
           <>
             <p className="mc-items">
-              <span className="mc-first">{entries[0].name}</span>
+              <span className="mc-first">{clip(entries[0].name, 10)}</span>
               {entries.length > 1 && <span className="mc-more">and {entries.length - 1} more</span>}
             </p>
           </>
@@ -328,4 +328,10 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
       ) : null}
     </section>
   )
+}
+
+/** Cut text to n characters, adding an ellipsis when it was longer. */
+function clip(s: string, n: number) {
+  const a = Array.from(s.trim())
+  return a.length > n ? a.slice(0, n).join('').trimEnd() + '…' : s.trim()
 }
