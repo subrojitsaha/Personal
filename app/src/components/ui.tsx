@@ -106,8 +106,8 @@ export function PanelHeader({ title, onBack, right, backLabel = 'Back' }: { titl
   const nav = useNav()
   return (
     <header className="panel-header">
-      <button className="link-btn" onClick={onBack ?? nav.pop} aria-label={backLabel}>
-        <Icon name="chevron-left" /> {backLabel}
+      <button className="back-btn" onClick={onBack ?? nav.pop} aria-label={backLabel}>
+        <Icon name="chevron-left" size={24} />
       </button>
       <h1>{title}</h1>
       <div className="panel-header-right">{right}</div>
