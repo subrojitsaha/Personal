@@ -39,7 +39,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <div className={`streak-pill${streaks.log.alive ? ' alive' : ''}`} aria-label={`${streaks.log.current} day logging streak`}>
             <StreakFlame />
             <b>{streaks.log.current}</b>
-            <span className="streak-word">day streak</span>
           </div>
         )}
       </header>
@@ -68,28 +67,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
         More nutrients <Icon name="chevron-right" size={14} />
       </button>
 
-      <section className="steps-widget" aria-label="Steps">
-        <MiniRing value={steps ?? 0} max={goals.steps} color="var(--steps, #2BA4D9)" label="">
-          <Icon name="foot" size={20} />
-        </MiniRing>
-        <div className="sw-text">
-          <span className="sw-label">Steps</span>
-          <b>
-            {(steps ?? 0).toLocaleString()}
-            <small>/{goals.steps.toLocaleString()}</small>
-          </b>
-        </div>
-        <button className="sw-sync" aria-label="Sync steps from Apple Health" onClick={() => void runStepsShortcut()}>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
-            <path d="M4 4v4h4" />
-            <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
-            <path d="M20 20v-4h-4" />
-          </svg>
-          Sync
-        </button>
-      </section>
-
       <section className="meals-section">
         <div className="section-head">
           <h2>Meals</h2>
@@ -102,6 +79,26 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
             <MealCard key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
           ))}
         </div>
+      </section>
+      <section className="meals-section">
+        <div className="section-head">
+          <h2>Tracker</h2>
+        </div>
+        <div className="steps-widget" aria-label="Steps">
+          <MiniRing value={steps ?? 0} max={goals.steps} color="var(--steps, #2BA4D9)" label="">
+            <Icon name="foot" size={20} />
+          </MiniRing>
+          <div className="sw-text">
+            <span className="sw-label">Steps</span>
+            <b>
+              {(steps ?? 0).toLocaleString()}
+              <small>/{goals.steps.toLocaleString()}</small>
+            </b>
+          </div>
+          <button className="sw-sync" aria-label="Sync steps from Apple Health" onClick={() => void runStepsShortcut()}>
+            Sync
+          </button>
+          </div>
       </section>
       {isToday && streaks && !streaks.log.alive && streaks.log.current > 0 && (
         <p className="nudge">Log anything today to keep your {streaks.log.current}-day streak.</p>
