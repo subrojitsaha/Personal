@@ -2426,23 +2426,23 @@ body:has(.tray) .toast {
 .day-mini {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: 6px;
   background: var(--surface);
   border-radius: var(--r-md);
-  padding: 12px 14px;
+  padding: 12px 12px;
   margin-bottom: 10px;
 }
 
 .day-mini > div {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
 .day-mini b {
   font-family: var(--display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -2452,16 +2452,25 @@ body:has(.tray) .toast {
   color: var(--muted);
 }
 
-.day-mini em {
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
+.mini-ring {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
 }
 
-.day-mini .bar {
-  height: 4px;
-  margin-top: 4px;
+.mini-ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.mini-ring em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--muted);
 }
 
 .diary-meals .meal-add {

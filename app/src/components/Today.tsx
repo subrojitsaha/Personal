@@ -169,12 +169,11 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
             ] as const
           ).map(([k, v, g, color]) => (
             <div key={k}>
+              <MiniRing value={v ?? 0} max={g} color={color} label={k} />
               <span>
                 <b>{Math.round(v ?? 0).toLocaleString()}</b>
                 {k !== 'cal' && <small> g</small>}
               </span>
-              <em>{k}</em>
-              <Bar value={v ?? 0} max={g} color={color} />
             </div>
           ))}
         </div>
@@ -185,6 +184,22 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
         </div>
       </div>
     </>
+  )
+}
+
+function MiniRing({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
+  const r = 15
+  const c = 2 * Math.PI * r
+  const p = max > 0 ? Math.min(1, value / max) : 0
+  return (
+    <span className="mini-ring">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--track)" strokeWidth="3.5" />
+        <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round"
+          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 18 18)" />
+      </svg>
+      <em>{label}</em>
+    </span>
   )
 }
 
