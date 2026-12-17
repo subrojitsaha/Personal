@@ -259,7 +259,7 @@ p {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: calc(var(--safe-top) + 8px) 10px 8px;
+  padding: calc(var(--safe-top) + 18px) 10px 8px;
   background: color-mix(in srgb, var(--bg) 84%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -2961,4 +2961,9 @@ body:has(.tray) .toast {
   font-family: var(--display);
   font-size: 20px;
   font-weight: 650;
+}
+
+/* More breathing room under the status bar. */
+.tab-content {
+  padding-top: calc(var(--safe-top) + 24px);
 }
