@@ -87,7 +87,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
         </div>
         <div className="steps-widget" aria-label="Steps">
           <MiniRing value={steps ?? 0} max={goals.steps} color="var(--steps, #2BA4D9)" label="">
-            <Icon name="foot" size={20} />
+            <Icon name="foot" size={26} />
           </MiniRing>
           <div className="sw-text">
             <span className="sw-label">Steps</span>

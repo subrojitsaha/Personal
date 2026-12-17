@@ -3150,8 +3150,8 @@ body:has(.tray) .toast {
 }
 
 .steps-widget .mini-ring-in svg {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
 }
 
 .steps-widget {
