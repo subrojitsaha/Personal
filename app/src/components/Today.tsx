@@ -41,19 +41,20 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
       <section className="hero">
         <div className="kcal-line">
           <div className="kcal-head">
-            <span>Calories</span>
+            <span className="kcal-of">
+              <b>{Math.round(eaten).toLocaleString()}</b>/{goals.kcal.toLocaleString()}
+              <Icon name="bolt" size={16} />
+            </span>
             <b className={left < 0 ? 'over' : ''}>
-              {Math.round(Math.abs(left)).toLocaleString()} {left >= 0 ? 'left' : 'over'}
+              {Math.round(Math.abs(left)).toLocaleString()} cal {left >= 0 ? 'left' : 'over'}
             </b>
           </div>
           <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
-          <div className="kcal-sum">
-            <span className="kcal-of">
-              {Math.round(eaten).toLocaleString()}/{goals.kcal.toLocaleString()}
-              <Icon name="bolt" size={15} />
-            </span>
-            {steps != null && <span className="kcal-steps">{steps.toLocaleString()} steps</span>}
-          </div>
+          {steps != null && (
+            <div className="kcal-sum">
+              <span className="kcal-steps">{steps.toLocaleString()} steps</span>
+            </div>
+          )}
         </div>
         <div className="hero-macros">
           <Macro label="Protein" value={t.protein ?? 0} goal={goals.protein} color="var(--protein)" />
