@@ -2822,3 +2822,8 @@ body:has(.tray) .toast {
   font-weight: 500;
   color: var(--on-graphite-muted);
 }
+
+.today-title .title-caret {
+  color: var(--ink);
+  margin: 6px 0 0 2px;
+}

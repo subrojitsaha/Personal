@@ -31,7 +31,9 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           onClick={() => nav.push(<MonthCalendar date={date} logged={streaks?.loggedDays ?? new Set()} onPick={setDate} />, { sheet: true })}
         >
           <h1>{friendlyDate(date)}</h1>
-          <Icon name="chevron-down" size={22} />
+          <svg className="title-caret" viewBox="0 0 12 8" width="14" height="10" aria-hidden="true">
+            <path d="M1.2 1h9.6a.8.8 0 0 1 .6 1.3L6.6 7.1a.8.8 0 0 1-1.2 0L.6 2.3A.8.8 0 0 1 1.2 1z" fill="currentColor" />
+          </svg>
         </button>
         {streaks && (
           <div className={`streak-pill${streaks.log.alive ? ' alive' : ''}`} aria-label={`${streaks.log.current} day logging streak`}>
