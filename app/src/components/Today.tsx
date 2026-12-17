@@ -48,7 +48,10 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           </div>
           <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
           <div className="kcal-sum">
-            {goals.kcal.toLocaleString()} goal − {Math.round(eaten).toLocaleString()} food
+            <span className="kcal-of">
+              {Math.round(eaten).toLocaleString()}/{goals.kcal.toLocaleString()}
+              <Icon name="bolt" size={15} />
+            </span>
             {steps != null && <span className="kcal-steps">{steps.toLocaleString()} steps</span>}
           </div>
         </div>

@@ -2627,3 +2627,14 @@ body:has(.tray) .toast {
 .week-day.sel .done-tick {
   box-shadow: 0 0 0 1.5px var(--on-primary);
 }
+
+.kcal-of {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcal-of svg {
+  color: var(--haldi);
+}
