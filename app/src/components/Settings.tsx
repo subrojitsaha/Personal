@@ -177,10 +177,29 @@ function StepsCard() {
       <details className="raw">
         <summary>2. Make the Shortcut</summary>
         <p className="muted small">
-          New shortcut: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum), Format Date (current date, custom yyyy-MM-dd), then Get Contents of URL: your Web app URL followed by ?steps=Sum&amp;date=Formatted Date. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) that run it immediately.
+          New shortcut named MyPal steps: Find Health Samples (Type is Steps, Start Date is today), Calculate Statistics (Sum), URL (your Web app URL followed by ?steps= and the Sum variable), then Get Contents of URL. Then in Automation, add Time of Day automations (for example 1 PM, 6 PM and 10 PM) with Automation on.
         </p>
       </details>
+      <ShortcutName />
     </section>
+  )
+}
+
+function ShortcutName() {
+  const [name, setName] = useState('')
+  useEffect(() => {
+    void getSetting<string>('stepsShortcut', 'MyPal steps').then(setName)
+  }, [])
+  return (
+    <label className="field">
+      <span>Shortcut name (used by the Sync button on Home)</span>
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => void setSetting('stepsShortcut', name.trim() || 'MyPal steps')}
+        placeholder="MyPal steps"
+      />
+    </label>
   )
 }
 

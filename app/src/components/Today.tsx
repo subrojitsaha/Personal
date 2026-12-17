@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
+import { db, getSetting, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
 import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats'
@@ -86,6 +86,15 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
                 : `${(goals.steps - steps).toLocaleString()} to go`}
           </span>
         </div>
+        <button className="sw-sync" aria-label="Sync steps from Apple Health" onClick={() => void runStepsShortcut()}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
+            <path d="M4 4v4h4" />
+            <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
+            <path d="M20 20v-4h-4" />
+          </svg>
+          Sync
+        </button>
       </section>
 
       <section className="meals-section">
@@ -218,6 +227,13 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
       </div>
     </>
   )
+}
+
+/** Opens the iPhone Shortcut that sends today's steps to the sheet; the app re-pulls when you come back. */
+async function runStepsShortcut() {
+  const name = await getSetting<string>('stepsShortcut', 'MyPal steps')
+  sessionStorage.setItem('stepsSyncAt', String(Date.now()))
+  window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name || 'MyPal steps')}`
 }
 
 function StreakFlame() {

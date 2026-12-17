@@ -13,7 +13,14 @@ initSync()
 // Food logged from chat lands in the sheet; pull it on open, on return, and every 15 s while the app is on screen.
 void maybeSyncSheet(0)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') void maybeSyncSheet(0)
+  if (document.visibilityState !== 'visible') return
+  void maybeSyncSheet(0)
+  // Back from the steps Shortcut: the sheet takes a few seconds to update, so pull again shortly.
+  const asked = Number(sessionStorage.getItem('stepsSyncAt') ?? 0)
+  if (Date.now() - asked < 3 * 60 * 1000) {
+    sessionStorage.removeItem('stepsSyncAt')
+    for (const ms of [3000, 7000, 12000]) setTimeout(() => void maybeSyncSheet(0), ms)
+  }
 })
 setInterval(() => {
   if (document.visibilityState === 'visible') void maybeSyncSheet(12 * 1000)

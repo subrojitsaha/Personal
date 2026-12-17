@@ -3115,3 +3115,26 @@ body:has(.tray) .toast {
 .mini-ring-in svg {
   position: static;
 }
+
+.sw-text {
+  flex: 1;
+}
+
+.sw-sync {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, #2BA4D9 14%, transparent);
+  color: #1A7FAE;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sw-sync:active {
+  transform: scale(0.95);
+}
