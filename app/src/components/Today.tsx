@@ -6,7 +6,7 @@ import { totals, useEntries, useGoals, useSteps, useStreaks } from '../lib/stats
 import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
-import { Bar, Icon, SwipeAction, SwipeRow, toast, useNav } from './ui'
+import { Bar, Icon, PanelHeader, SwipeAction, SwipeRow, toast, useNav } from './ui'
 import { WeekStrip } from './WeekStrip'
 
 export function Today({ date, setDate }: { date: string; setDate: (d: string) => void }) {
@@ -63,7 +63,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
       <section className="meals-section">
         <div className="section-head">
           <h2>Meals</h2>
-          <button className="link-btn strong" onClick={() => nav.push(<DiaryDay date={date} />, { sheet: true })}>
+          <button className="link-btn strong" onClick={() => nav.push(<DiaryDay date={date} />)}>
             View diary
           </button>
         </div>
@@ -96,7 +96,7 @@ function Macro({ label, value, goal, color }: { label: string; value: number; go
 function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot; label: string; entries: Entry[] }) {
   const nav = useNav()
   const t = totals(entries)
-  const open = () => nav.push(<DiaryDay date={date} focus={meal} />, { sheet: true })
+  const open = () => nav.push(<DiaryDay date={date} focus={meal} />)
   return (
     <section className="meal-card" onClick={open} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
       <div className="mc-main">
@@ -131,36 +131,28 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
 
 /** Full diary for one day: every meal, every dish, in order. */
 export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
-  const nav = useNav()
   const entries = useEntries(date)
   const t = totals(entries)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focus) return
     const el = ref.current?.querySelector(`[data-meal="${focus}"]`)
-    // Wait for the sheet to slide in before scrolling within it.
-    const id = setTimeout(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 380)
+    // Wait for the screen to slide in before scrolling within it.
+    const id = setTimeout(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 340)
     return () => clearTimeout(id)
   }, [focus])
   return (
-    <div className="panel-body diary" ref={ref}>
-      <div className="diary-head">
-        <div>
-          <h2>Diary</h2>
-          <span className="muted small">
-            {friendlyDate(date)}, {Math.round(t.kcal ?? 0).toLocaleString()} cal
-          </span>
+    <>
+      <PanelHeader title="Diary" right={<span className="muted small">{Math.round(t.kcal ?? 0).toLocaleString()} cal</span>} />
+      <div className="panel-body diary" ref={ref}>
+        <p className="diary-date">{friendlyDate(date)}</p>
+        <div className="diary-meals">
+          {MEAL_SLOTS.map((m) => (
+            <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
+          ))}
         </div>
-        <button className="link-btn strong" onClick={nav.pop}>
-          Done
-        </button>
       </div>
-      <div className="diary-meals">
-        {MEAL_SLOTS.map((m) => (
-          <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
-        ))}
-      </div>
-    </div>
+    </>
   )
 }
 
