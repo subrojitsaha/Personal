@@ -2865,3 +2865,13 @@ body:has(.tray) .toast {
   font-size: 15px;
   font-weight: 650;
 }
+
+.kcal-head > b {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.kcal-head {
+  align-items: center;
+}
