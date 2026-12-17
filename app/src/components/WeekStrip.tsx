@@ -1,37 +1,90 @@
+import { useRef, useState } from 'react'
 import { parseISODate, shiftDate, today } from '../lib/dates'
 import { Icon } from './ui'
 
-/** Seven-day strip. Each logged day gets a tick, others an empty circle; swipe or use the arrows to change week. */
+/** Seven-day strip. Each logged day gets a tick, others an empty circle. Drag sideways or use the arrows to slide to another week. */
 export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d: string) => void; logged: Set<string> }) {
   const t = today()
   // Sunday-to-Saturday week containing the selected date.
   const d = parseISODate(date)
   const sunday = shiftDate(date, -d.getDay())
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(sunday, i))
-  let sx = 0
+  const viewRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; axis: '' | 'x' | 'y' } | null>(null)
+  const [dx, setDx] = useState(0)
+  const [anim, setAnim] = useState(false)
+  const busy = useRef(false)
+
+  const slide = (dir: 1 | -1) => {
+    if (busy.current) return
+    busy.current = true
+    const w = viewRef.current?.offsetWidth ?? 320
+    setAnim(true)
+    setDx(-dir * w)
+    window.setTimeout(() => {
+      setAnim(false)
+      setDate(shiftDate(date, dir * 7))
+      setDx(dir * w)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setAnim(true)
+          setDx(0)
+          window.setTimeout(() => {
+            setAnim(false)
+            busy.current = false
+          }, 260)
+        }),
+      )
+    }, 200)
+  }
+
   return (
-    <div
-      className="week"
-      onTouchStart={(e) => (sx = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - sx
-        if (Math.abs(dx) > 50) setDate(shiftDate(date, dx < 0 ? 7 : -7))
-      }}
-    >
-      <button className="week-arrow" aria-label="Previous week" onClick={() => setDate(shiftDate(date, -7))}>
+    <div className="week">
+      <button className="week-arrow" aria-label="Previous week" onClick={() => slide(-1)}>
         <Icon name="chevron-left" size={16} />
       </button>
-      {days.map((day) => {
-        const dd = parseISODate(day)
-        const cls = ['week-day', day === date ? 'sel' : '', day === t ? 'today' : '', day > t ? 'future' : ''].join(' ')
-        return (
-          <button key={day} className={cls} onClick={() => setDate(day)} aria-label={dd.toDateString() + (logged.has(day) ? ', logged' : '')} aria-pressed={day === date}>
-            <span className="wd">{dd.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-            {logged.has(day) ? <DoneTick /> : <i className="tick-empty" />}
-          </button>
-        )
-      })}
-      <button className="week-arrow" aria-label="Next week" onClick={() => setDate(shiftDate(date, 7))}>
+      <div
+        className="week-view"
+        ref={viewRef}
+        onTouchStart={(e) => {
+          if (busy.current) return
+          drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '' }
+          setAnim(false)
+        }}
+        onTouchMove={(e) => {
+          const g = drag.current
+          if (!g) return
+          const mx = e.touches[0].clientX - g.x
+          const my = e.touches[0].clientY - g.y
+          if (!g.axis && (Math.abs(mx) > 6 || Math.abs(my) > 6)) g.axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'
+          if (g.axis === 'x') setDx(mx)
+        }}
+        onTouchEnd={(e) => {
+          const g = drag.current
+          drag.current = null
+          if (!g || g.axis !== 'x') return
+          const mx = e.changedTouches[0].clientX - g.x
+          if (Math.abs(mx) > 50) slide(mx < 0 ? 1 : -1)
+          else {
+            setAnim(true)
+            setDx(0)
+          }
+        }}
+      >
+        <div className={`week-track${anim ? ' anim' : ''}`} style={{ transform: `translateX(${dx}px)` }}>
+          {days.map((day) => {
+            const dd = parseISODate(day)
+            const cls = ['week-day', day === date ? 'sel' : '', day === t ? 'today' : '', day > t ? 'future' : ''].join(' ')
+            return (
+              <button key={day} className={cls} onClick={() => setDate(day)} aria-label={dd.toDateString() + (logged.has(day) ? ', logged' : '')} aria-pressed={day === date}>
+                <span className="wd">{dd.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+                {logged.has(day) ? <DoneTick /> : <i className="tick-empty" />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <button className="week-arrow" aria-label="Next week" onClick={() => slide(1)}>
         <Icon name="chevron-right" size={16} />
       </button>
     </div>

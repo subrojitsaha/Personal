@@ -3165,3 +3165,10 @@ body:has(.tray) .toast {
 .hero .macro-val small {
   font-size: 12px;
 }
+
+/* Week strip slides between weeks. */
+.week { grid-template-columns: 20px 1fr 20px; }
+.week-view { overflow: hidden; touch-action: pan-y; margin: -6px 0; padding: 6px 0; }
+.week-track { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; will-change: transform; }
+.week-track.anim { transition: transform .22s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .week-track.anim { transition: none; } }
