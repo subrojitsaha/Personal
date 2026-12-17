@@ -145,7 +145,7 @@ function SheetCard() {
 const STEPS_SCRIPT = `// MyPal: receives today's steps from the Apple Health Shortcut.
 function doGet(e) {
   var p = e.parameter;
-  var steps = Math.round(Number(p.steps));
+  var steps = Math.round(parseFloat(String(p.steps || '').replace(/[^0-9.]/g, '')));
   if (!isFinite(steps)) return ContentService.createTextOutput('No steps');
   var day = p.date || Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
   var sh = SpreadsheetApp.getActive().getSheetByName('Steps');
