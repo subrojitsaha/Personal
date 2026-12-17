@@ -2956,3 +2956,9 @@ body:has(.tray) .toast {
   align-self: center;
   margin: -6px 0 0;
 }
+
+.kcal-head .kcal-of {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 650;
+}
