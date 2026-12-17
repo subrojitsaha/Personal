@@ -188,28 +188,7 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
         }
       />
       <div className="panel-body diary" ref={ref}>
-        <div className="day-mini">
-          <div className="dm-cal">
-            <MiniRing value={t.kcal ?? 0} max={goals.kcal} color="var(--primary)" label="cal">
-              <b>{Math.round(t.kcal ?? 0).toLocaleString()}</b>
-            </MiniRing>
-          </div>
-          {(
-            [
-              ['Protein', t.protein, 'var(--protein)'],
-              ['Carbs', t.carbs, 'var(--carbs)'],
-              ['Fats', t.fat, 'var(--fat)'],
-            ] as const
-          ).map(([k, v, color]) => (
-            <div key={k} className="dm-macro">
-              <span style={{ color }}>
-                <b>{Math.round(v ?? 0).toLocaleString()}</b>
-                <small>g</small>
-              </span>
-              <em>{k}</em>
-            </div>
-          ))}
-        </div>
+        <DayMini t={t} kcalGoal={goals.kcal} />
         <div className="diary-meals">
           {MEAL_SLOTS.map((m) => (
             <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
@@ -334,4 +313,32 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
 function clip(s: string, n: number) {
   const a = Array.from(s.trim())
   return a.length > n ? a.slice(0, n).join('').trimEnd() + '…' : s.trim()
+}
+
+/** Day summary: calorie ring plus protein, carbs and fats values. Used on Diary and Nutrients. */
+export function DayMini({ t, kcalGoal }: { t: Partial<Record<string, number>>; kcalGoal: number }) {
+  return (
+    <div className="day-mini">
+      <div className="dm-cal">
+        <MiniRing value={t.kcal ?? 0} max={kcalGoal} color="var(--primary)" label="cal">
+          <b>{Math.round(t.kcal ?? 0).toLocaleString()}</b>
+        </MiniRing>
+      </div>
+      {(
+        [
+          ['Protein', t.protein, 'var(--protein)'],
+          ['Carbs', t.carbs, 'var(--carbs)'],
+          ['Fats', t.fat, 'var(--fat)'],
+        ] as const
+      ).map(([k, v, color]) => (
+        <div key={k} className="dm-macro">
+          <span style={{ color }}>
+            <b>{Math.round(v ?? 0).toLocaleString()}</b>
+            <small>g</small>
+          </span>
+          <em>{k}</em>
+        </div>
+      ))}
+    </div>
+  )
 }
