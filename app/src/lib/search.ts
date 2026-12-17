@@ -44,7 +44,7 @@ export async function searchIfct(q: string, limit = 30): Promise<Food[]> {
     .map(({ r }) => ({
       id: r.id,
       name: r.name,
-      brand: r.alt ? `${r.alt} · IFCT` : 'IFCT 2017',
+      brand: r.alt && !norm(r.name).includes(norm(r.alt).trim()) ? r.alt : undefined,
       source: 'ifct' as const,
       n: r.n,
       servings: [],

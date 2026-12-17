@@ -1,25 +1,35 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-// ---------- Navigation: a stack of full-screen panels over the tabs ----------
+// ---------- Navigation: a stack of full-screen panels and bottom sheets ----------
 
 interface NavApi {
-  push: (node: ReactNode) => void
+  push: (node: ReactNode, opts?: { sheet?: boolean }) => void
   pop: () => void
   popAll: () => void
 }
 export const NavContext = createContext<NavApi>({ push: () => {}, pop: () => {}, popAll: () => {} })
 export const useNav = () => useContext(NavContext)
 
+export interface StackItem {
+  key: number
+  node: ReactNode
+  sheet?: boolean
+  closing?: boolean
+}
+
 export function useNavStack() {
-  const [stack, setStack] = useState<{ key: number; node: ReactNode; closing?: boolean }[]>([])
+  const [stack, setStack] = useState<StackItem[]>([])
   const seq = useRef(0)
   const api: NavApi = {
-    push: (node) => setStack((s) => [...s, { key: ++seq.current, node }]),
+    push: (node, opts) => setStack((s) => [...s, { key: ++seq.current, node, sheet: opts?.sheet }]),
     pop: () => {
       setStack((s) => s.map((p, i) => (i === s.length - 1 ? { ...p, closing: true } : p)))
-      setTimeout(() => setStack((s) => s.slice(0, -1)), 220)
+      setTimeout(() => setStack((s) => s.slice(0, -1)), 240)
     },
-    popAll: () => setStack([]),
+    popAll: () => {
+      setStack((s) => s.map((p) => ({ ...p, closing: true })))
+      setTimeout(() => setStack([]), 240)
+    },
   }
   return { stack, api }
 }
@@ -28,7 +38,43 @@ export function Panel({ children, closing }: { children: ReactNode; closing?: bo
   return <div className={`panel${closing ? ' closing' : ''}`}>{children}</div>
 }
 
-export function PanelHeader({ title, onBack, right, backLabel = 'Back' }: { title: string; onBack?: () => void; right?: ReactNode; backLabel?: string }) {
+/** Bottom sheet. Drag the handle (or the top of the sheet) down to close. */
+export function Sheet({ children, closing }: { children: ReactNode; closing?: boolean }) {
+  const nav = useNav()
+  const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; dy: number } | null>(null)
+  const onDown = (e: React.PointerEvent) => {
+    drag.current = { y: e.clientY, dy: 0 }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag.current || !ref.current) return
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
+    ref.current.style.transition = 'none'
+    ref.current.style.transform = `translateY(${drag.current.dy}px)`
+  }
+  const onUp = () => {
+    if (!drag.current || !ref.current) return
+    const { dy } = drag.current
+    drag.current = null
+    ref.current.style.transition = ''
+    ref.current.style.transform = ''
+    if (dy > 90) nav.pop()
+  }
+  return (
+    <div className={`sheet-wrap${closing ? ' closing' : ''}`}>
+      <div className="sheet-scrim" onClick={nav.pop} />
+      <div className="sheet" ref={ref} role="dialog" aria-modal>
+        <div className="sheet-grab" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <span />
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function PanelHeader({ title, onBack, right, backLabel = 'Back' }: { title: ReactNode; onBack?: () => void; right?: ReactNode; backLabel?: string }) {
   const nav = useNav()
   return (
     <header className="panel-header">
@@ -38,6 +84,91 @@ export function PanelHeader({ title, onBack, right, backLabel = 'Back' }: { titl
       <h1>{title}</h1>
       <div className="panel-header-right">{right}</div>
     </header>
+  )
+}
+
+/** Animate a number towards its new value, so changes read as changes. */
+export function useCountUp(target: number, ms = 450): number {
+  const [v, setV] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = performance.now()
+    const a = from.current
+    if (a === target || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = target
+      setV(target)
+      return
+    }
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      const cur = a + (target - a) * e
+      from.current = cur
+      setV(cur)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return v
+}
+
+/** Row that reveals a delete action when swiped left. */
+export function SwipeRow({ children, onDelete, onClick }: { children: ReactNode; onDelete: () => void; onClick: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const st = useRef<{ x: number; y: number; dx: number; locked?: 'x' | 'y' } | null>(null)
+  const [open, setOpen] = useState(false)
+  const W = 88
+  const set = (x: number, anim: boolean) => {
+    if (!ref.current) return
+    ref.current.style.transition = anim ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : 'none'
+    ref.current.style.transform = `translateX(${x}px)`
+  }
+  return (
+    <div className="swipe">
+      <button className="swipe-del" onClick={onDelete} tabIndex={open ? 0 : -1}>
+        <Icon name="trash" size={18} /> Delete
+      </button>
+      <div
+        ref={ref}
+        className="swipe-face"
+        onTouchStart={(e) => {
+          st.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: open ? -W : 0 }
+        }}
+        onTouchMove={(e) => {
+          const s = st.current
+          if (!s) return
+          const dx = e.touches[0].clientX - s.x
+          const dy = e.touches[0].clientY - s.y
+          if (!s.locked && Math.abs(dx) + Math.abs(dy) > 8) s.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+          if (s.locked !== 'x') return
+          const base = open ? -W : 0
+          s.dx = Math.min(0, Math.max(-W * 1.6, base + dx))
+          set(s.dx, false)
+        }}
+        onTouchEnd={() => {
+          const s = st.current
+          st.current = null
+          if (!s || s.locked !== 'x') return
+          const o = s.dx < -W / 2
+          setOpen(o)
+          set(o ? -W : 0, true)
+        }}
+      >
+        <button
+          className="row"
+          onClick={() => {
+            if (open) {
+              setOpen(false)
+              set(0, true)
+            } else onClick()
+          }}
+        >
+          {children}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -63,6 +194,8 @@ const PATHS: Record<string, string> = {
   copy: 'M9 9h10v10H9zM5 15V5h10',
   sync: 'M20 8a8 8 0 0 0-15-2M4 4v4h4M4 16a8 8 0 0 0 15 2M20 20v-4h-4',
   bowl: 'M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4',
+  'chevron-down': 'M6 9l6 6 6-6',
+  bookmark: 'M7 4h10v16l-5-4-5 4z',
   leaf: 'M5 19C5 9 11 5 20 4c-1 9-5 15-15 15zM5 19l8-8',
 }
 
@@ -100,6 +233,48 @@ export function Ring({ value, max, size = 168, stroke = 14, color = 'var(--kcal)
         />
       </svg>
       <div className="ring-center">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * The calorie dial: a 240° arc with scale ticks, like a kitchen scale.
+ * Progress fills the arc; past the goal it turns chili red.
+ */
+export function Dial({ value, max, size = 220, children }: { value: number; max: number; size?: number; children?: ReactNode }) {
+  const sweep = 240
+  const start = 90 + (360 - sweep) / 2 // degrees, 0 = right, clockwise
+  const cx = size / 2
+  const r = size / 2 - 18
+  const pct = max > 0 ? Math.min(value / max, 1) : 0
+  const over = max > 0 && value > max
+  const pt = (deg: number, rad: number) => [cx + rad * Math.cos((deg * Math.PI) / 180), cx + rad * Math.sin((deg * Math.PI) / 180)]
+  const arc = (from: number, to: number) => {
+    const [x1, y1] = pt(from, r)
+    const [x2, y2] = pt(to, r)
+    return `M${x1} ${y1} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`
+  }
+  const ticks = Array.from({ length: 41 }, (_, i) => {
+    const d = start + (sweep * i) / 40
+    const major = i % 10 === 0
+    const [x1, y1] = pt(d, r + 9)
+    const [x2, y2] = pt(d, r + (major ? 16 : 12))
+    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={major ? 'tick major' : 'tick'} />
+  })
+  const len = (Math.PI * r * sweep) / 180
+  return (
+    <div className="dial" style={{ width: size, height: size * 0.86 }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        {ticks}
+        <path d={arc(start, start + sweep)} className="dial-track" />
+        <path
+          d={arc(start, start + sweep)}
+          className={`dial-fill${over ? ' over' : ''}`}
+          strokeDasharray={len}
+          strokeDashoffset={len * (1 - pct)}
+        />
+      </svg>
+      <div className="dial-center">{children}</div>
     </div>
   )
 }
@@ -179,22 +354,38 @@ export function Empty({ icon, title, body, action }: { icon: string; title: stri
 
 // ---------- Toast ----------
 
-let toastFn: ((msg: string) => void) | null = null
-export function toast(msg: string) {
-  toastFn?.(msg)
+type ToastMsg = { text: string; action?: { label: string; run: () => void } }
+let toastFn: ((m: ToastMsg) => void) | null = null
+export function toast(text: string, action?: ToastMsg['action']) {
+  toastFn?.({ text, action })
 }
 export function ToastHost() {
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<ToastMsg | null>(null)
   const t = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
     toastFn = (m) => {
       setMsg(m)
       clearTimeout(t.current)
-      t.current = setTimeout(() => setMsg(null), 2200)
+      t.current = setTimeout(() => setMsg(null), m.action ? 4000 : 2200)
     }
     return () => {
       toastFn = null
     }
   }, [])
-  return msg ? <div className="toast">{msg}</div> : null
+  if (!msg) return null
+  return (
+    <div className="toast" role="status">
+      <span>{msg.text}</span>
+      {msg.action && (
+        <button
+          onClick={() => {
+            msg.action!.run()
+            setMsg(null)
+          }}
+        >
+          {msg.action.label}
+        </button>
+      )}
+    </div>
+  )
 }

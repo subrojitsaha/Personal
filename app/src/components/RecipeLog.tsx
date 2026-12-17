@@ -3,7 +3,7 @@ import { db, MEAL_SLOTS, recipeGrams, recipeTotal, save, uid, type MealSlot, typ
 import { scale } from '../lib/nutrients'
 import { MacroPreview, NutrientTable } from './FoodDetail'
 import { RecipeEditor } from './RecipeEditor'
-import { Icon, NumberInput, PanelHeader, Segmented, toast, useNav } from './ui'
+import { Icon, NumberInput, Segmented, toast, useNav } from './ui'
 
 export function RecipeLog({ recipe, date, meal: initial }: { recipe: Recipe; date: string; meal: MealSlot }) {
   const nav = useNav()
@@ -37,17 +37,20 @@ export function RecipeLog({ recipe, date, meal: initial }: { recipe: Recipe; dat
     })
     await save(db.recipes, { ...recipe, lastUsed: Date.now() })
     toast(`Added to ${MEAL_SLOTS.find((m) => m.key === meal)!.label}`)
-    nav.popAll()
+    nav.pop()
   }
 
   return (
-    <>
-      <PanelHeader title="Add meal" right={<button className="link-btn" onClick={() => nav.push(<RecipeEditor recipe={recipe} />)}><Icon name="edit" size={18} /></button>} />
-      <div className="panel-body">
-        <h2 className="detail-title">{recipe.name}</h2>
-        <p className="muted">
-          {recipe.items.map((i) => i.name).join(', ')}
-        </p>
+    <div className="sheet-body">
+      <div className="sheet-title">
+        <div>
+          <h2>{recipe.name}</h2>
+          <p>{recipe.items.map((i) => i.name).join(', ')}</p>
+        </div>
+        <button className="icon-btn" aria-label="Edit meal" onClick={() => nav.push(<RecipeEditor recipe={recipe} />)}>
+          <Icon name="edit" size={18} />
+        </button>
+      </div>
         <MacroPreview n={shown} />
         <div className="field">
           <span>Log by</span>
@@ -76,7 +79,6 @@ export function RecipeLog({ recipe, date, meal: initial }: { recipe: Recipe; dat
           Add to diary
         </button>
         <NutrientTable n={shown} />
-      </div>
-    </>
+    </div>
   )
 }

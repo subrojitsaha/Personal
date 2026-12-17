@@ -80,7 +80,7 @@ export function LabelScan({ date, meal: initialMeal }: { date: string; meal: Mea
     if (keep) await save(db.foods, food)
     await logFood(food, date, meal, grams, { label: 'g', grams: 1 })
     toast(`Logged ${grams} g to ${MEAL_SLOTS.find((m) => m.key === meal)!.label}`)
-    nav.popAll()
+    nav.pop()
   }
 
   if (apiKey === null) return null
@@ -118,7 +118,7 @@ export function LabelScan({ date, meal: initialMeal }: { date: string; meal: Mea
           <div className="scan-start">
             <div className="scan-frame">
               <Icon name="camera" size={40} />
-              <p>Photograph the nutrition table. Fill the frame and keep it sharp.</p>
+              <p>Fill the frame with the nutrition table and keep it sharp.</p>
             </div>
             <button className="primary-btn" onClick={() => fileRef.current?.click()}>
               Take photo
@@ -131,8 +131,10 @@ export function LabelScan({ date, meal: initialMeal }: { date: string; meal: Mea
 
         {step.s === 'reading' && (
           <div className="scan-reading">
-            <img src={step.preview} alt="Label photo" />
-            <div className="pulse">Reading the label…</div>
+            <div className="scanning">
+              <img src={step.preview} alt="Label photo" />
+            </div>
+            <div className="pulse">Reading the label</div>
           </div>
         )}
 
@@ -208,7 +210,7 @@ export function LabelScan({ date, meal: initialMeal }: { date: string; meal: Mea
               <Segmented options={MEAL_SLOTS} value={meal} onChange={setMeal} />
             </div>
             <label className="check">
-              <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Save to My foods for next time
+              <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Save to your foods for next time
             </label>
             <button className="primary-btn" onClick={confirm}>
               {grams ? `Log ${grams} g` : 'Log it'}

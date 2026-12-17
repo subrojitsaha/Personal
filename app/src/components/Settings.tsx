@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { db, DEFAULT_GOALS, getSetting, save, setSetting, SYNCED_TABLES, type Goals } from '../lib/db'
 import { getSyncConfig, onSyncStatus, getSyncStatus, setupSQL, syncNow, testSync, type SyncConfig, type SyncStatus } from '../lib/sync'
 import { useGoals } from '../lib/stats'
+import { syncSheet } from '../lib/sheet'
 import { Icon, NumberInput, toast } from './ui'
 
 export function Settings() {
@@ -11,6 +12,7 @@ export function Settings() {
         <h1>Settings</h1>
       </div>
       <GoalsCard />
+      <SheetCard />
       <KeysCard />
       <SyncCard />
       <BackupCard />
@@ -65,6 +67,50 @@ function GoalsCard() {
   )
 }
 
+function SheetCard() {
+  const [url, setUrl] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [last, setLast] = useState(0)
+  useEffect(() => {
+    void getSetting('sheetUrl', '').then(setUrl)
+    void getSetting('sheetLastSync', 0).then(setLast)
+  }, [])
+  async function pull() {
+    setBusy(true)
+    setMsg('')
+    await setSetting('sheetUrl', url.trim())
+    try {
+      const r = await syncSheet()
+      if (r) {
+        const parts = [r.added && `${r.added} new`, r.updated && `${r.updated} updated`, r.removed && `${r.removed} removed`].filter(Boolean)
+        setMsg(parts.length ? `Done: ${parts.join(', ')}.` : 'Already up to date.')
+        setLast(Date.now())
+      }
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e))
+    }
+    setBusy(false)
+  }
+  return (
+    <section className="card">
+      <h2 className="card-title">Food sheet</h2>
+      <p className="muted small">
+        Foods in your MyPal Foods Google Sheet show up in Your foods. The app checks the sheet each time you open it. Send a label photo to Claude and it adds the row for you.
+      </p>
+      <label className="field">
+        <span>Sheet link</span>
+        <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+      </label>
+      <button className="primary-btn" disabled={!url.trim() || busy} onClick={pull}>
+        {busy ? 'Pulling foods' : 'Pull foods now'}
+      </button>
+      {msg && <p className="hint">{msg}</p>}
+      {last > 0 && !msg && <p className="hint">Last pulled {new Date(last).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+    </section>
+  )
+}
+
 function KeysCard() {
   const [ak, setAk] = useState('')
   const [uk, setUk] = useState('')
@@ -74,8 +120,8 @@ function KeysCard() {
   }, [])
   return (
     <section className="card">
-      <h2 className="card-title">Keys</h2>
-      <p className="muted small">Stored only on this phone, never synced.</p>
+      <h2 className="card-title">Keys (optional)</h2>
+      <p className="muted small">Only needed for scanning labels inside the app, which costs a little per scan. Without a key, send label photos to Claude and use the food sheet instead. Keys stay on this phone.</p>
       <label className="field">
         <span>Anthropic API key (label scanning)</span>
         <input className="input" type="password" value={ak} onChange={(e) => setAk(e.target.value)} placeholder="sk-ant-…" autoCapitalize="off" autoCorrect="off" spellCheck={false} />

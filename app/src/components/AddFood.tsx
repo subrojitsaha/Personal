@@ -1,19 +1,43 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { entryTotal } from '../lib/db'
 import { db, getSetting, MEAL_SLOTS, save, uid, type Food, type MealSlot, type Recipe } from '../lib/db'
 import { fmt, withKcal, type Nutrients } from '../lib/nutrients'
 import { matchScore, searchIfct, searchOFF, searchUSDA } from '../lib/search'
-import { FoodDetail } from './FoodDetail'
+import { syncSheet } from '../lib/sheet'
+import { defaultUnit, FoodDetail, logFood } from './FoodDetail'
 import { FoodEditor, NutrientForm } from './FoodEditor'
 import { LabelScan } from './LabelScan'
 import { RecipeLog } from './RecipeLog'
 import { Icon, PanelHeader, Segmented, toast, useNav } from './ui'
+import { friendlyDate, today } from '../lib/dates'
 
 type Tab = 'all' | 'mine' | 'meals'
 
-export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
+export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealSlot }) {
   const nav = useNav()
-  const label = MEAL_SLOTS.find((m) => m.key === meal)!.label
+  const [meal, setMeal] = useState<MealSlot>(initialMeal)
+  const opened = useRef(Date.now())
+  const added = useLiveQuery(() => db.entries.where('date').equals(date).filter((e) => !e.deleted && e.createdAt >= opened.current).toArray(), [date]) ?? []
+  const addedKcal = added.reduce((a, e) => a + (entryTotal(e).kcal ?? 0), 0)
+  const [justAdded, setJustAdded] = useState<string | null>(null)
+  const [hasKey, setHasKey] = useState(false)
+  const [sheetUrl, setSheetUrl] = useState('')
+  const [pulling, setPulling] = useState(false)
+  useEffect(() => {
+    void getSetting('anthropicKey', '').then((k) => setHasKey(!!k))
+    void getSetting('sheetUrl', '').then(setSheetUrl)
+  }, [])
+  async function pullSheet() {
+    setPulling(true)
+    try {
+      const r = await syncSheet()
+      toast(r && (r.added || r.updated) ? `${r.added + r.updated} food${r.added + r.updated === 1 ? '' : 's'} from your sheet` : 'Your sheet is up to date')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not read the sheet')
+    }
+    setPulling(false)
+  }
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<Tab>('all')
   const [ifct, setIfct] = useState<Food[]>([])
@@ -56,8 +80,16 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
     setLoading(false)
   }
 
-  const open = (f: Food) => nav.push(<FoodDetail food={f} date={date} meal={meal} />)
-  const openRecipe = (r: Recipe) => nav.push(<RecipeLog recipe={r} date={date} meal={meal} />)
+  const open = (f: Food) => nav.push(<FoodDetail food={f} date={date} meal={meal} />, { sheet: true })
+  const openRecipe = (r: Recipe) => nav.push(<RecipeLog recipe={r} date={date} meal={meal} />, { sheet: true })
+  // One tap: log the last portion used, or the first serving, or 100 g.
+  const quick = async (f: Food) => {
+    const u = f.lastUnit ? ([...f.servings, { label: 'g', grams: 1 }].find((x) => x.label === f.lastUnit) ?? defaultUnit(f)) : defaultUnit(f)
+    const amt = f.lastUnit && f.lastAmount ? f.lastAmount : u.label === 'g' ? 100 : 1
+    await logFood(f, date, meal, amt, u)
+    setJustAdded(f.id)
+    setTimeout(() => setJustAdded((x) => (x === f.id ? null : x)), 900)
+  }
 
   const myMatches = filter(mine)
   const recipeMatches = filter(recipes)
@@ -65,8 +97,23 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
 
   return (
     <>
-      <PanelHeader title={`Add to ${label}`} />
-      <div className="panel-body tight">
+      <PanelHeader
+        title={
+          <label className="meal-switch">
+            <select value={meal} onChange={(e) => setMeal(e.target.value as MealSlot)} aria-label="Meal">
+              {MEAL_SLOTS.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <span>{MEAL_SLOTS.find((m) => m.key === meal)!.label}</span>
+            <Icon name="chevron-down" size={14} />
+          </label>
+        }
+        right={date !== today() ? <span className="muted small">{friendlyDate(date)}</span> : null}
+      />
+      <div className="panel-body tight has-tray">
         <form
           className="search"
           onSubmit={(e) => {
@@ -75,7 +122,7 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
           }}
         >
           <Icon name="search" size={18} />
-          <input autoFocus placeholder="Search dal, paneer, oats…" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
+          <input autoFocus placeholder="Search paneer, atta, oats" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
           {q && (
             <button type="button" className="icon-btn" aria-label="Clear" onClick={() => setQ('')}>
               <Icon name="close" size={16} />
@@ -83,26 +130,39 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
           )}
         </form>
 
-        <div className="tiles">
-          <button className="tile accent" onClick={() => nav.push(<LabelScan date={date} meal={meal} />)}>
-            <Icon name="camera" />
-            <span>Scan label</span>
+        <div className="actions">
+          {hasKey ? (
+            <button className="action scan" onClick={() => nav.push(<LabelScan date={date} meal={meal} />)}>
+              <Icon name="camera" size={20} />
+              <span>
+                <b>Scan a label</b>
+                <small>Photo plus grams, AI does the maths</small>
+              </span>
+            </button>
+          ) : sheetUrl ? (
+            <button className="action scan" disabled={pulling} onClick={pullSheet}>
+              <Icon name="sync" size={20} />
+              <span>
+                <b>{pulling ? 'Pulling your sheet' : 'Pull new foods from your sheet'}</b>
+                <small>Labels you sent to Claude show up in Your foods</small>
+              </span>
+            </button>
+          ) : null}
+          <button className="action" onClick={() => nav.push(<QuickAdd date={date} meal={meal} />)}>
+            <Icon name="bolt" size={18} />
+            <b>Quick add</b>
           </button>
-          <button className="tile" onClick={() => nav.push(<QuickAdd date={date} meal={meal} />)}>
-            <Icon name="bolt" />
-            <span>Quick add</span>
-          </button>
-          <button className="tile" onClick={() => nav.push(<FoodEditor onSaved={(f) => { nav.pop(); open(f) }} />)}>
-            <Icon name="leaf" />
-            <span>Create food</span>
+          <button className="action" onClick={() => nav.push(<FoodEditor onSaved={(f) => { nav.pop(); open(f) }} />)}>
+            <Icon name="leaf" size={18} />
+            <b>New food</b>
           </button>
         </div>
 
         <Segmented
           options={[
             { key: 'all', label: q ? 'All' : 'Recent' },
-            { key: 'mine', label: 'My foods' },
-            { key: 'meals', label: 'My meals' },
+            { key: 'mine', label: 'Your foods' },
+            { key: 'meals', label: 'Meals' },
           ]}
           value={tab}
           onChange={setTab}
@@ -110,11 +170,11 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
 
         {tab === 'all' && (
           <>
-            {!q && !recent.length && <p className="hint">Foods you log show up here. Search above, or scan a label.</p>}
-            {q && myMatches.length > 0 && <FoodList title="My foods" foods={myMatches.slice(0, 8)} onPick={open} />}
+            {!q && !recent.length && <p className="hint">What you log shows up here, ready for one-tap adding.</p>}
+            {q && myMatches.length > 0 && <FoodList title="Your foods" foods={myMatches.slice(0, 8)} onPick={open} onQuick={quick} justAdded={justAdded} />}
             {q && recipeMatches.length > 0 && <RecipeList recipes={recipeMatches.slice(0, 5)} onPick={openRecipe} />}
-            {recentMatches.length > 0 && <FoodList title={q ? 'Recent' : 'Recently logged'} foods={recentMatches.slice(0, q ? 6 : 25)} onPick={open} />}
-            {q.trim().length >= 2 && <FoodList title="Indian foods (IFCT 2017, raw ingredients)" foods={ifct} onPick={open} empty="No match in IFCT." />}
+            {recentMatches.length > 0 && <FoodList title={q ? 'Recent' : 'Recently logged'} foods={recentMatches.slice(0, q ? 6 : 25)} onPick={open} onQuick={quick} justAdded={justAdded} />}
+            {q.trim().length >= 2 && <FoodList title="Indian ingredients (IFCT)" foods={ifct.filter((f) => !recentMatches.some((r) => r.id === f.id) && !myMatches.some((r) => r.id === f.id))} onPick={open} onQuick={quick} justAdded={justAdded} empty="No match in IFCT." />}
             {q.trim().length >= 2 && !online && (
               <button className="ghost-btn wide" disabled={loading} onClick={searchOnline}>
                 <Icon name="search" size={16} /> {loading ? 'Searching…' : 'Search packaged foods and USDA'}
@@ -127,39 +187,56 @@ export function AddFood({ date, meal }: { date: string; meal: MealSlot }) {
                     {e}
                   </p>
                 ))}
-                <FoodList title="Packaged (Open Food Facts)" foods={online.off} onPick={open} empty="No packaged products found." />
-                <FoodList title="Generic (USDA)" foods={online.usda} onPick={open} empty="No USDA match." />
+                <FoodList title="Packaged products" foods={online.off} onPick={open} onQuick={quick} justAdded={justAdded} empty="No packaged products found." />
+                <FoodList title="USDA" foods={online.usda} onPick={open} onQuick={quick} justAdded={justAdded} empty="No USDA match." />
               </>
             )}
           </>
         )}
-        {tab === 'mine' && (myMatches.length ? <FoodList foods={myMatches} onPick={open} /> : <p className="hint">No custom foods yet. Tap Create food or Scan label.</p>)}
-        {tab === 'meals' && (recipeMatches.length ? <RecipeList recipes={recipeMatches} onPick={openRecipe} /> : <p className="hint">No meals yet. Build one in the Foods tab, or use Save as meal on a logged meal.</p>)}
+        {tab === 'mine' && (myMatches.length ? <FoodList foods={myMatches} onPick={open} onQuick={quick} justAdded={justAdded} /> : <p className="hint">Foods you create or scan land here.</p>)}
+        {tab === 'meals' && (recipeMatches.length ? <RecipeList recipes={recipeMatches} onPick={openRecipe} /> : <p className="hint">No meals yet. Build one in the Foods tab, or tap Save as a meal under a logged meal.</p>)}
       </div>
+      {added.length > 0 && (
+        <div className="tray">
+          <div className="tray-info">
+            <b>
+              {added.length} added, {fmt(addedKcal)} kcal
+            </b>
+            <span>{added.map((e) => e.name).join(', ')}</span>
+          </div>
+          <button className="tray-done" onClick={nav.pop}>
+            Done
+          </button>
+        </div>
+      )}
     </>
   )
 }
 
-function FoodList({ title, foods, onPick, empty }: { title?: string; foods: Food[]; onPick: (f: Food) => void; empty?: string }) {
+function FoodList({ title, foods, onPick, onQuick, justAdded, empty }: { title?: string; foods: Food[]; onPick: (f: Food) => void; onQuick: (f: Food) => void; justAdded: string | null; empty?: string }) {
   return (
     <div className="list">
       {title && <h3 className="list-title">{title}</h3>}
       {!foods.length && empty && <p className="hint">{empty}</p>}
-      {foods.map((f) => (
-        <button key={f.id} className="row" onClick={() => onPick(f)}>
-          <div className="row-main">
-            <div className="row-title">{f.name}</div>
-            <div className="row-sub">
-              {f.brand ? `${f.brand} · ` : ''}
-              {f.servings[0] ? `${f.servings[0].label}` : '100 g'}
-            </div>
+      {foods.map((f) => {
+        const u = f.servings[0]
+        return (
+          <div key={f.id} className={`food-row${justAdded === f.id ? ' added' : ''}`}>
+            <button className="row" onClick={() => onPick(f)}>
+              <div className="row-main">
+                <div className="row-title">{f.name}</div>
+                <div className="row-sub">
+                  <b>{fmt(u ? ((f.n.kcal ?? 0) * u.grams) / 100 : f.n.kcal)} kcal</b> {u ? `per ${u.label}` : 'per 100 g'}
+                  {f.brand ? `, ${f.brand}` : ''}
+                </div>
+              </div>
+            </button>
+            <button className="quick-add" aria-label={`Add ${f.name}`} onClick={() => onQuick(f)}>
+              <Icon name={justAdded === f.id ? 'check' : 'plus'} size={18} />
+            </button>
           </div>
-          <div className="row-side">
-            <div className="num">{fmt(f.servings[0] ? ((f.n.kcal ?? 0) * f.servings[0].grams) / 100 : f.n.kcal)}</div>
-            <div className="pcf">kcal</div>
-          </div>
-        </button>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -167,13 +244,13 @@ function FoodList({ title, foods, onPick, empty }: { title?: string; foods: Food
 function RecipeList({ recipes, onPick }: { recipes: Recipe[]; onPick: (r: Recipe) => void }) {
   return (
     <div className="list">
-      <h3 className="list-title">My meals</h3>
+      <h3 className="list-title">Meals</h3>
       {recipes.map((r) => (
         <button key={r.id} className="row" onClick={() => onPick(r)}>
           <div className="row-main">
             <div className="row-title">{r.name}</div>
             <div className="row-sub">
-              {r.items.length} item{r.items.length === 1 ? '' : 's'} · {r.servings} serving{r.servings === 1 ? '' : 's'}
+              {r.items.length} ingredient{r.items.length === 1 ? '' : 's'}, makes {r.servings}
             </div>
           </div>
           <Icon name="chevron-right" size={18} />
@@ -205,7 +282,7 @@ function QuickAdd({ date, meal: initial }: { date: string; meal: MealSlot }) {
       updatedAt: 0,
     })
     toast('Added')
-    nav.popAll()
+    nav.pop()
   }
   return (
     <>

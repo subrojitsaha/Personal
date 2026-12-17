@@ -16,7 +16,23 @@ App code: `app/`. Built site: `docs/` (served by GitHub Pages).
 2. Tap the Share button, then **Add to Home Screen**, then **Add**.
 3. Always open MyPal from the Home Screen icon. The icon and Safari keep separate data on iOS.
 
-## 3. Label scanning (needs an Anthropic API key)
+## 3. Free food sheet (no API key needed)
+
+Your sheet: [MyPal Foods](https://docs.google.com/spreadsheets/d/1U0rKWnmYoPChvKLcRQWc673OfWeXUFzN9qIVvwQ6nNM/edit). One food per row, values per 100 g.
+
+1. Open the sheet, tap **Share**, set General access to **Anyone with the link**, role **Viewer**. (The app reads it without signing in, so it needs this. Only someone with the link can see it.)
+2. In MyPal: Settings > Food sheet, paste the sheet link, tap **Pull foods now**.
+3. From then on the app pulls the sheet every time you open it (at most every 10 minutes). Rows you delete from the sheet disappear from the app.
+
+To add a packaged food: send a photo of its nutrition label to Claude in the MyPal project chat. Claude reads it and adds a row. You can also type rows in yourself.
+
+Columns: Name, Brand, Serving label, Serving g, then Calories kcal, Protein g, Carbs g, Fat g and the micronutrients, all per 100 g. Leave a cell empty when the label doesn't list it. Name plus Brand identifies a food, so editing a row updates that food in the app.
+
+Alternative if you'd rather not share by link: File > Share > Publish to web > Foods tab, CSV, Publish, and paste that CSV link into MyPal instead.
+
+## 3b. In-app label scanning (optional, paid Anthropic API key)
+
+Skip this if you use the food sheet. With a key, a Scan a label button appears when you add food.
 
 1. Go to https://console.anthropic.com, add a few dollars of credit, and create an API key.
 2. In MyPal: Settings > Keys, paste it, Save. The key stays on your phone only.

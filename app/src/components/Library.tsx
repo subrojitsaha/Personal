@@ -15,7 +15,7 @@ export function Library() {
   return (
     <div className="screen">
       <div className="screen-title">
-        <h1>My library</h1>
+        <h1>Your foods</h1>
         <button
           className="pill-btn"
           onClick={() => nav.push(tab === 'foods' ? <FoodEditor /> : <RecipeEditor recipe={{ id: uid(), name: '', items: [], servings: 1, updatedAt: 0 }} isNew />)}
@@ -39,7 +39,7 @@ export function Library() {
                 <div className="row-main">
                   <div className="row-title">{f.name}</div>
                   <div className="row-sub">
-                    {f.source === 'label' ? 'Scanned' : f.source === 'custom' ? 'Created' : f.brand} · P {fmt(f.n.protein)} C {fmt(f.n.carbs)} F {fmt(f.n.fat)} per 100 g
+                    {fmt(f.n.protein)} g protein per 100 g{f.source === 'label' ? ', scanned' : ''}
                   </div>
                 </div>
                 <div className="row-side">
@@ -50,7 +50,7 @@ export function Library() {
             ))}
           </div>
         ) : (
-          <Empty icon="leaf" title="No custom foods yet" body="Create foods by hand, or scan a label when you log. They show up here." />
+          <Empty icon="leaf" title="Nothing saved yet" body="Create a food by hand, or scan a label while logging. It lands here for next time." />
         ))}
       {tab === 'meals' &&
         (recipes.length ? (
@@ -62,7 +62,7 @@ export function Library() {
                   <div className="row-main">
                     <div className="row-title">{r.name}</div>
                     <div className="row-sub">
-                      {r.items.length} items · {r.servings} serving{r.servings === 1 ? '' : 's'}
+                      {r.items.length} ingredients, makes {r.servings}
                     </div>
                   </div>
                   <div className="row-side">
@@ -74,7 +74,7 @@ export function Library() {
             })}
           </div>
         ) : (
-          <Empty icon="bowl" title="No meals yet" body="Build a meal from ingredients, like your usual poha or dal-chawal, and log it in one tap." />
+          <Empty icon="bowl" title="No meals yet" body="Build your usual poha or dal-chawal from ingredients once, then log it in one tap." />
         ))}
     </div>
   )

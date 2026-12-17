@@ -4,7 +4,18 @@ import { Library } from './components/Library'
 import { Progress } from './components/Progress'
 import { Settings } from './components/Settings'
 import { Today } from './components/Today'
-import { Icon, NavContext, Panel, ToastHost, useNavStack } from './components/ui'
+import { AddFood } from './components/AddFood'
+import { Icon, NavContext, Panel, Sheet, ToastHost, useNavStack } from './components/ui'
+import type { MealSlot } from './lib/db'
+
+/** Guess the meal from the time of day, so the + button needs no extra choice. */
+function mealNow(): MealSlot {
+  const h = new Date().getHours()
+  if (h < 11) return 'breakfast'
+  if (h < 16) return 'lunch'
+  if (h < 19) return 'snacks'
+  return 'dinner'
+}
 
 type Tab = 'today' | 'library' | 'progress' | 'settings'
 
@@ -42,20 +53,31 @@ export default function App() {
           {tab === 'progress' && <Progress />}
           {tab === 'settings' && <Settings />}
         </main>
-        <nav className="tabbar">
-          {TABS.map((t) => (
-            <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>
-              <Icon name={t.icon} size={22} />
-              <span>{t.label}</span>
-            </button>
-          ))}
-        </nav>
+        <div className="dock">
+          <nav className="tabbar">
+            {TABS.map((t) => (
+              <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
+                <Icon name={t.icon} size={21} />
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </nav>
+          <button className="fab" aria-label="Log food" onClick={() => api.push(<AddFood date={date} meal={mealNow()} />)}>
+            <Icon name="plus" size={26} />
+          </button>
+        </div>
       </div>
-      {stack.map((p) => (
-        <Panel key={p.key} closing={p.closing}>
-          {p.node}
-        </Panel>
-      ))}
+      {stack.map((p) =>
+        p.sheet ? (
+          <Sheet key={p.key} closing={p.closing}>
+            {p.node}
+          </Sheet>
+        ) : (
+          <Panel key={p.key} closing={p.closing}>
+            {p.node}
+          </Panel>
+        ),
+      )}
       <ToastHost />
     </NavContext.Provider>
   )

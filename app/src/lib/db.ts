@@ -36,6 +36,9 @@ export interface Food extends Synced {
   /** True for foods the user created or saved; false for cached search results. */
   mine: boolean
   lastUsed?: number
+  /** Last logged portion, offered again next time. */
+  lastAmount?: number
+  lastUnit?: string
 }
 
 export interface RecipeItem {
