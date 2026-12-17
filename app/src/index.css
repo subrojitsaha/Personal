@@ -2642,3 +2642,42 @@ body:has(.tray) .toast {
 .day-mini {
   border-radius: var(--r-lg);
 }
+
+/* Week strip v2: weekday letter, then tick or empty circle. */
+.week-day {
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.week-day .wd {
+  font-size: 14px;
+}
+
+.week-day .tick-empty {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong, #C9CDCB);
+  background: transparent;
+}
+
+.week-day.sel .tick-empty {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.week-day .done-tick {
+  width: 22px;
+  height: 22px;
+}
+
+.week-day .tick-empty,
+.week-day .done-tick {
+  flex: none;
+  align-self: center;
+  min-width: 22px;
+  max-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  box-sizing: border-box;
+}

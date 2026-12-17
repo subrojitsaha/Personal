@@ -1,13 +1,13 @@
 import { parseISODate, shiftDate, today } from '../lib/dates'
 import { Icon } from './ui'
 
-/** Seven-day strip. Each logged day gets a dot; swipe or use the arrows to change week. */
+/** Seven-day strip. Each logged day gets a tick, others an empty circle; swipe or use the arrows to change week. */
 export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d: string) => void; logged: Set<string> }) {
   const t = today()
-  // Monday-to-Sunday week containing the selected date.
+  // Sunday-to-Saturday week containing the selected date.
   const d = parseISODate(date)
-  const monday = shiftDate(date, -((d.getDay() + 6) % 7))
-  const days = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
+  const sunday = shiftDate(date, -d.getDay())
+  const days = Array.from({ length: 7 }, (_, i) => shiftDate(sunday, i))
   let sx = 0
   return (
     <div
@@ -25,10 +25,9 @@ export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d
         const dd = parseISODate(day)
         const cls = ['week-day', day === date ? 'sel' : '', day === t ? 'today' : '', day > t ? 'future' : ''].join(' ')
         return (
-          <button key={day} className={cls} onClick={() => setDate(day)} aria-label={dd.toDateString()} aria-pressed={day === date}>
+          <button key={day} className={cls} onClick={() => setDate(day)} aria-label={dd.toDateString() + (logged.has(day) ? ', logged' : '')} aria-pressed={day === date}>
             <span className="wd">{dd.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-            <span className="dn">{dd.getDate()}</span>
-            {logged.has(day) ? <DoneTick /> : <i className="tick-space" />}
+            {logged.has(day) ? <DoneTick /> : <i className="tick-empty" />}
           </button>
         )
       })}
@@ -42,7 +41,7 @@ export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d
 /** Small illustrated tick for a day that has diary entries. */
 function DoneTick() {
   return (
-    <svg className="done-tick" viewBox="0 0 18 18" width="16" height="16" aria-label="Logged">
+    <svg className="done-tick" viewBox="0 0 18 18" width="22" height="22" aria-label="Logged">
       <defs>
         <linearGradient id="tick-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#4BD38A" />
