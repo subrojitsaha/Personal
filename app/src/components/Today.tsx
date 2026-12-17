@@ -160,20 +160,23 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
       />
       <div className="panel-body diary" ref={ref}>
         <div className="day-mini">
+          <div className="dm-cal">
+            <MiniRing value={t.kcal ?? 0} max={goals.kcal} color="var(--primary)" label="cal" />
+            <b>{Math.round(t.kcal ?? 0).toLocaleString()}</b>
+          </div>
           {(
             [
-              ['cal', t.kcal, goals.kcal, 'var(--primary)'],
-              ['P', t.protein, goals.protein, 'var(--protein)'],
-              ['C', t.carbs, goals.carbs, 'var(--carbs)'],
-              ['F', t.fat, goals.fat, 'var(--fat)'],
+              ['Protein', t.protein, 'var(--protein)'],
+              ['Carbs', t.carbs, 'var(--carbs)'],
+              ['Fats', t.fat, 'var(--fat)'],
             ] as const
-          ).map(([k, v, g, color]) => (
-            <div key={k}>
-              <MiniRing value={v ?? 0} max={g} color={color} label={k} />
+          ).map(([k, v, color]) => (
+            <div key={k} className="dm-macro">
               <span>
                 <b>{Math.round(v ?? 0).toLocaleString()}</b>
-                {k !== 'cal' && <small> g</small>}
+                <small> g</small>
               </span>
+              <em style={{ color }}>{k}</em>
             </div>
           ))}
         </div>
