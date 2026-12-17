@@ -2852,3 +2852,7 @@ body:has(.tray) .toast {
 .hero-macros {
   margin-top: 22px;
 }
+
+.hero .hero-link {
+  margin-top: 10px;
+}
