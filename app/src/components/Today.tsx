@@ -85,8 +85,8 @@ function Macro({ label, value, goal, color }: { label: string; value: number; go
   return (
     <div className="macro">
       <span className="macro-label">{label}</span>
-      <span className={`macro-val${left < 0 ? ' over' : ''}`}>{Math.round(Math.abs(left))} g</span>
-      <span className="macro-of">{left >= 0 ? 'left' : 'over'} of {goal} g</span>
+      <span className={`macro-val${left < 0 ? ' over' : ''}`}>{Math.round(Math.abs(left))}g</span>
+      <span className="macro-of">{left >= 0 ? 'left' : 'over'} of {goal}g</span>
       <Bar value={value} max={goal} color={color} />
     </div>
   )
@@ -174,7 +174,7 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
             <div key={k} className="dm-macro">
               <span>
                 <b>{Math.round(v ?? 0).toLocaleString()}</b>
-                <small> g</small>
+                <small>g</small>
               </span>
               <em style={{ color }}>{k}</em>
             </div>
@@ -235,9 +235,9 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
           {entries.length > 0 && (
             <span className="meal-kcal">
               <b>{Math.round(t.kcal ?? 0)} cal</b>
-              <i className="p">P {Math.round(t.protein ?? 0)} g</i>
-              <i className="c">C {Math.round(t.carbs ?? 0)} g</i>
-              <i className="f">F {Math.round(t.fat ?? 0)} g</i>
+              <i className="p">P {Math.round(t.protein ?? 0)}g</i>
+              <i className="c">C {Math.round(t.carbs ?? 0)}g</i>
+              <i className="f">F {Math.round(t.fat ?? 0)}g</i>
             </span>
           )}
         </div>
@@ -252,7 +252,7 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
             <div className="row-main">
               <div className="row-title">{e.name}</div>
               <div className="row-sub">
-                {e.sub || (e.unit === "g" ? `${fmt(e.amount)} g` : /^1 /.test(e.unit) ? `${fmt(e.amount)} ${e.unit.slice(2)}` : `${fmt(e.amount)} × ${e.unit}`)}
+                {e.sub || (e.unit === "g" ? `${fmt(e.amount)}g` : /^1 /.test(e.unit) ? `${fmt(e.amount)} ${e.unit.slice(2)}` : `${fmt(e.amount)} × ${e.unit}`)}
               </div>
             </div>
             <div className="row-side">
