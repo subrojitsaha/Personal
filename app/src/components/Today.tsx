@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
@@ -161,8 +162,9 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
       <div className="panel-body diary" ref={ref}>
         <div className="day-mini">
           <div className="dm-cal">
-            <MiniRing value={t.kcal ?? 0} max={goals.kcal} color="var(--primary)" label="cal" />
-            <b>{Math.round(t.kcal ?? 0).toLocaleString()}</b>
+            <MiniRing value={t.kcal ?? 0} max={goals.kcal} color="var(--primary)" label="cal">
+              <b>{Math.round(t.kcal ?? 0).toLocaleString()}</b>
+            </MiniRing>
           </div>
           {(
             [
@@ -190,18 +192,21 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
   )
 }
 
-function MiniRing({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
-  const r = 15
+function MiniRing({ value, max, color, label, children }: { value: number; max: number; color: string; label: string; children?: ReactNode }) {
+  const r = 29
   const c = 2 * Math.PI * r
   const p = max > 0 ? Math.min(1, value / max) : 0
   return (
     <span className="mini-ring">
-      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--track)" strokeWidth="3.5" />
-        <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round"
-          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 18 18)" />
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--track)" strokeWidth="4" />
+        <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round"
+          strokeDasharray={`${p * c} ${c}`} transform="rotate(-90 32 32)" />
       </svg>
-      <em>{label}</em>
+      <span className="mini-ring-in">
+        {children}
+        <em>{label}</em>
+      </span>
     </span>
   )
 }

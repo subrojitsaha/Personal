@@ -2425,7 +2425,8 @@ body:has(.tray) .toast {
 
 .day-mini {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  grid-template-columns: auto 1fr 1fr 1fr;
+  column-gap: 18px;
   align-items: center;
   gap: 6px;
   background: var(--surface);
@@ -2468,8 +2469,8 @@ body:has(.tray) .toast {
 .mini-ring {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 64px;
+  height: 64px;
   display: grid;
   place-items: center;
 }
@@ -2479,10 +2480,22 @@ body:has(.tray) .toast {
   inset: 0;
 }
 
+.mini-ring-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.mini-ring-in b {
+  font-size: 15px;
+}
+
 .mini-ring em {
   font-style: normal;
   font-size: 10.5px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--muted);
 }
 
