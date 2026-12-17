@@ -78,13 +78,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
             {(steps ?? 0).toLocaleString()}
             <small>/{goals.steps.toLocaleString()}</small>
           </b>
-          <span className="sw-sub">
-            {steps == null
-              ? 'No steps yet. Set up Apple Health in Settings.'
-              : steps >= goals.steps
-                ? 'Goal reached'
-                : `${(goals.steps - steps).toLocaleString()} to go`}
-          </span>
         </div>
         <button className="sw-sync" aria-label="Sync steps from Apple Health" onClick={() => void runStepsShortcut()}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
