@@ -2450,8 +2450,10 @@ body:has(.tray) .toast {
 }
 
 .day-mini small {
-  font-size: 11.5px;
-  color: var(--muted);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
 }
 
 .day-mini .dm-macro {
