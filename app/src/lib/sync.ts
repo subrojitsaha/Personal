@@ -193,14 +193,15 @@ create policy mypal_owner on public.mypal_records for all to anon
 grant select, insert, update, delete on public.mypal_records to anon;
 
 -- Called by the iPhone Shortcut to log today's steps.
-create or replace function public.mypal_log_steps(day date, steps integer) returns void
+drop function if exists public.mypal_log_steps(date, integer);
+create or replace function public.mypal_log_steps(day date, steps numeric) returns void
 language sql as $$
   insert into public.mypal_records (id, kind, data)
   values ('steps:' || day::text, 'steps', jsonb_build_object(
-    'id', day::text, 'date', day::text, 'steps', steps, 'source', 'shortcut',
+    'id', day::text, 'date', day::text, 'steps', round(steps)::int, 'source', 'shortcut',
     'updatedAt', (extract(epoch from now()) * 1000)::bigint))
   on conflict (id) do update set data = excluded.data, deleted = false;
 $$;
-grant execute on function public.mypal_log_steps(date, integer) to anon;
+grant execute on function public.mypal_log_steps(date, numeric) to anon;
 `
 }
