@@ -133,6 +133,8 @@ function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot
 export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlot }) {
   const [date, setDate] = useState(start)
   const entries = useEntries(date)
+  const goals = useGoals()
+  const t = totals(entries)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focus) return
@@ -157,6 +159,28 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
         }
       />
       <div className="panel-body diary" ref={ref}>
+        <div className="day-mini">
+          {(
+            [
+              ['cal', t.kcal, goals.kcal, 'var(--primary)'],
+              ['P', t.protein, goals.protein, 'var(--protein)'],
+              ['C', t.carbs, goals.carbs, 'var(--carbs)'],
+              ['F', t.fat, goals.fat, 'var(--fat)'],
+            ] as const
+          ).map(([k, v, g, color]) => (
+            <div key={k}>
+              <span>
+                <b>{Math.round(v ?? 0).toLocaleString()}</b>
+                <small>
+                  /{g.toLocaleString()}
+                  {k === 'cal' ? '' : ' g'}
+                </small>
+              </span>
+              <em>{k}</em>
+              <Bar value={v ?? 0} max={g} color={color} />
+            </div>
+          ))}
+        </div>
         <div className="diary-meals">
           {MEAL_SLOTS.map((m) => (
             <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
