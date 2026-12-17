@@ -2463,3 +2463,14 @@ body:has(.tray) .toast {
   height: 4px;
   margin-top: 4px;
 }
+
+.diary-meals .meal-add {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+
+.diary-meals .meal-add svg {
+  width: 16px;
+  height: 16px;
+}
