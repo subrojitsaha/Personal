@@ -29,7 +29,7 @@ export function AddFood({ date, meal: initialMeal }: { date: string; meal: MealS
     void getSetting('sheetUrl', '').then((u) => {
       setSheetUrl(u)
       // Foods added to the sheet should be here by the time you look.
-      if (u) void maybeSyncSheet(60 * 1000)
+      if (u) void maybeSyncSheet(5 * 1000)
     })
   }, [])
   async function connectSheet(url: string) {

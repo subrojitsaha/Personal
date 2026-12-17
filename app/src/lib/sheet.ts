@@ -192,19 +192,26 @@ function findFood(foods: Food[], name: string, brand: string): Food | undefined 
   )
 }
 
-async function syncLog(url: string): Promise<number> {
+/** Fetch without any cache in between, so a row added a moment ago shows up. */
+function fresh(u: string) {
+  return fetch(`${u}${u.includes('?') ? '&' : '?'}cb=${Date.now()}`, { cache: 'no-store' })
+}
+
+async function fetchLog(url: string): Promise<LogRow[] | null> {
   const u = csvUrl(url, 'Log')
-  if (!u) return 0
-  let rows: LogRow[] | null
+  if (!u) return null
   try {
-    const res = await fetch(u, { cache: 'no-store' })
-    if (!res.ok) return 0
+    const res = await fresh(u)
+    if (!res.ok) return null
     const text = await res.text()
-    if (text.trimStart().startsWith('<')) return 0
-    rows = rowsToLog(parseCSV(text))
+    if (text.trimStart().startsWith('<')) return null
+    return rowsToLog(parseCSV(text))
   } catch {
-    return 0
+    return null
   }
+}
+
+async function syncLog(rows: LogRow[] | null): Promise<number> {
   if (!rows) return 0
   const foods = await db.foods.filter((f) => !f.deleted).toArray()
   let n = 0
@@ -258,9 +265,11 @@ async function syncLog(url: string): Promise<number> {
 export async function syncSheet(): Promise<SheetResult | null> {
   const url = await getSetting<string>('sheetUrl', '')
   if (!url) return null
+  // Both tabs download at once.
+  const logRows = fetchLog(url)
   let res: Response
   try {
-    res = await fetch(csvUrl(url), { cache: 'no-store' })
+    res = await fresh(csvUrl(url))
   } catch {
     throw new Error('Could not reach Google Sheets. Check the sheet is shared as "Anyone with the link".')
   }
@@ -285,18 +294,24 @@ export async function syncSheet(): Promise<SheetResult | null> {
     await save(db.foods, { ...f, deleted: true })
     out.removed++
   }
-  out.logged = await syncLog(url)
+  out.logged = await syncLog(await logRows)
   await setSetting('sheetLastSync', Date.now())
   return out
 }
 
-/** Pull the sheet when the app opens or comes back, at most once a minute. */
-export async function maybeSyncSheet(minGapMs = 60 * 1000) {
+let inFlight: Promise<unknown> | null = null
+
+/** Pull the sheet in the background. Skips if a pull is running or ran within minGapMs. */
+export async function maybeSyncSheet(minGapMs = 10 * 1000) {
+  if (inFlight) return
   const last = await getSetting<number>('sheetLastSync', 0)
   if (Date.now() - last < minGapMs) return
   try {
-    await syncSheet()
+    inFlight = syncSheet()
+    await inFlight
   } catch {
     /* shown when the user syncs by hand */
+  } finally {
+    inFlight = null
   }
 }
