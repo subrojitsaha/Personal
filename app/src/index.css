@@ -3157,3 +3157,11 @@ body:has(.tray) .toast {
 .steps-widget {
   padding: 14px 18px;
 }
+
+.hero .macro-val {
+  font-size: 17px;
+}
+
+.hero .macro-val small {
+  font-size: 12px;
+}
