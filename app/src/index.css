@@ -2474,3 +2474,23 @@ body:has(.tray) .toast {
   width: 16px;
   height: 16px;
 }
+
+/* Thin line between a meal's totals and its dishes. */
+.diary-meals .meal-head {
+  padding-bottom: 10px;
+}
+
+.diary-meals .meal-head + .swipe:not(.swipe-act) {
+  border-top: 1px solid var(--line);
+  margin: 0 18px;
+}
+
+.diary-meals .meal-head + .swipe:not(.swipe-act) .row,
+.diary-meals .meal-head ~ .swipe:not(.swipe-act) .row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.diary-meals .meal-head ~ .swipe:not(.swipe-act) {
+  margin: 0 18px;
+}
