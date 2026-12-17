@@ -96,6 +96,8 @@ export interface Goals extends Synced {
   carbs: number
   fat: number
   steps: number
+  /** Macro split in % of calories; grams above are worked out from these. */
+  pct?: { protein: number; carbs: number; fat: number }
 }
 
 export interface Setting {

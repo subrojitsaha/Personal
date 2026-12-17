@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { db, MEAL_SLOTS, entryTotal, save, uid, type Entry, type MealSlot, type Recipe } from '../lib/db'
 import { friendlyDate, shiftDate, today } from '../lib/dates'
 import { fmt } from '../lib/nutrients'
@@ -7,7 +7,7 @@ import { AddFood } from './AddFood'
 import { EntryEditor } from './EntryEditor'
 import { NutrientsDay } from './NutrientsDay'
 import { RecipeEditor } from './RecipeEditor'
-import { Bar, Dial, Icon, SwipeRow, toast, useCountUp, useNav } from './ui'
+import { Bar, Icon, SwipeRow, toast, useNav } from './ui'
 import { WeekStrip } from './WeekStrip'
 
 export function Today({ date, setDate }: { date: string; setDate: (d: string) => void }) {
@@ -19,7 +19,6 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   const t = totals(entries)
   const eaten = t.kcal ?? 0
   const left = goals.kcal - eaten
-  const shown = useCountUp(Math.abs(left))
   const isToday = date === today()
 
   return (
@@ -39,22 +38,17 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
       <WeekStrip date={date} setDate={setDate} logged={streaks?.loggedDays ?? new Set()} />
 
       <section className="hero">
-        <Dial value={eaten} max={goals.kcal}>
-          <div className="dial-num">{fmt(shown)}</div>
-          <div className="dial-label">{left >= 0 ? 'kcal left' : 'kcal over'}</div>
-        </Dial>
-        <div className="hero-stats">
-          <div>
-            <b>{fmt(eaten)}</b>
-            <span>eaten</span>
+        <div className="kcal-line">
+          <div className="kcal-head">
+            <span>Calories</span>
+            <b className={left < 0 ? 'over' : ''}>
+              {Math.round(Math.abs(left)).toLocaleString()} {left >= 0 ? 'left' : 'over'}
+            </b>
           </div>
-          <div>
-            <b>{goals.kcal.toLocaleString()}</b>
-            <span>goal</span>
-          </div>
-          <div>
-            <b>{steps != null ? steps.toLocaleString() : '–'}</b>
-            <span>steps</span>
+          <Bar value={eaten} max={goals.kcal} color="var(--haldi)" limit />
+          <div className="kcal-sum">
+            {goals.kcal.toLocaleString()} goal − {Math.round(eaten).toLocaleString()} food
+            {steps != null && <span className="kcal-steps">{steps.toLocaleString()} steps</span>}
           </div>
         </div>
         <div className="hero-macros">
@@ -63,13 +57,13 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <Macro label="Fat" value={t.fat ?? 0} goal={goals.fat} color="var(--fat)" />
         </div>
         <button className="hero-link" onClick={() => nav.push(<NutrientsDay date={date} />)}>
-          Vitamins and minerals <Icon name="chevron-right" size={16} />
+          More nutrients <Icon name="chevron-right" size={16} />
         </button>
       </section>
 
-      <div className="meals">
+      <div className="meal-cards">
         {MEAL_SLOTS.map((m) => (
-          <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
+          <MealCard key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
         ))}
       </div>
       {isToday && streaks && !streaks.log.alive && streaks.log.current > 0 && (
@@ -80,14 +74,84 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
 }
 
 function Macro({ label, value, goal, color }: { label: string; value: number; goal: number; color: string }) {
+  const left = goal - value
   return (
     <div className="macro">
       <span className="macro-label">{label}</span>
-      <span className="macro-val">
-        {fmt(value)}
-        <small> / {goal} g</small>
-      </span>
+      <span className={`macro-val${left < 0 ? ' over' : ''}`}>{Math.round(Math.abs(left))} g</span>
+      <span className="macro-of">{left >= 0 ? 'left' : 'over'} of {goal} g</span>
       <Bar value={value} max={goal} color={color} />
+    </div>
+  )
+}
+
+/** Home: one line per meal. Tap opens the full diary for the day. */
+function MealCard({ date, meal, label, entries }: { date: string; meal: MealSlot; label: string; entries: Entry[] }) {
+  const nav = useNav()
+  const t = totals(entries)
+  const open = () => nav.push(<DiaryDay date={date} focus={meal} />, { sheet: true })
+  return (
+    <section className="meal-card" onClick={open} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
+      <div className="mc-main">
+        <div className="mc-head">
+          <h2>{label}</h2>
+          {entries.length > 0 && <span className="mc-kcal">{fmt(t.kcal)} kcal</span>}
+        </div>
+        {entries.length ? (
+          <>
+            <p className="mc-items">
+              <span className="mc-first">{entries[0].name}</span>
+              {entries.length > 1 && <span className="mc-more">and {entries.length - 1} more</span>}
+            </p>
+            <div className="pcf">
+              <i className="p">{Math.round(t.protein ?? 0)} g protein</i>
+              <i className="c">{Math.round(t.carbs ?? 0)} g carbs</i>
+              <i className="f">{Math.round(t.fat ?? 0)} g fat</i>
+            </div>
+          </>
+        ) : (
+          <p className="mc-items muted">Nothing yet</p>
+        )}
+      </div>
+      <button
+        className="meal-add"
+        aria-label={`Add to ${label}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          nav.push(<AddFood date={date} meal={meal} />)
+        }}
+      >
+        <Icon name="plus" size={20} />
+      </button>
+    </section>
+  )
+}
+
+/** Full diary for one day: every meal, every dish, in order. */
+export function DiaryDay({ date, focus }: { date: string; focus?: MealSlot }) {
+  const entries = useEntries(date)
+  const t = totals(entries)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!focus) return
+    const el = ref.current?.querySelector(`[data-meal="${focus}"]`)
+    // Wait for the sheet to slide in before scrolling within it.
+    const id = setTimeout(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 380)
+    return () => clearTimeout(id)
+  }, [focus])
+  return (
+    <div className="panel-body diary" ref={ref}>
+      <div className="diary-head">
+        <h2>Diary</h2>
+        <span className="muted small">
+          {friendlyDate(date)}, {fmt(t.kcal)} kcal
+        </span>
+      </div>
+      <div className="meals">
+        {MEAL_SLOTS.map((m) => (
+          <MealSection key={m.key} date={date} meal={m.key} label={m.label} entries={entries.filter((e) => e.meal === m.key)} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -130,11 +194,15 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
   }
 
   return (
-    <section className="meal">
+    <section className="meal" data-meal={meal}>
       <header className="meal-head">
         <div>
           <h2>{label}</h2>
-          {entries.length > 0 && <span className="meal-kcal">{fmt(t.kcal)} kcal</span>}
+          {entries.length > 0 && (
+            <span className="meal-kcal">
+              {Math.round(t.kcal ?? 0)} kcal, protein {Math.round(t.protein ?? 0)} g, carbs {Math.round(t.carbs ?? 0)} g, fat {Math.round(t.fat ?? 0)} g
+            </span>
+          )}
         </div>
         <button className="meal-add" aria-label={`Add to ${label}`} onClick={() => nav.push(<AddFood date={date} meal={meal} />)}>
           <Icon name="plus" size={20} />

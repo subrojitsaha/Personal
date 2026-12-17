@@ -25,38 +25,70 @@ export function Settings() {
   )
 }
 
+type Split = { protein: number; carbs: number; fat: number }
+
+function splitOf(g: Goals): Split {
+  if (g.pct) return g.pct
+  const k = g.kcal || 2000
+  const protein = Math.round(((g.protein * 4) / k) * 100)
+  const fat = Math.round(((g.fat * 9) / k) * 100)
+  return { protein, fat, carbs: Math.max(0, 100 - protein - fat) }
+}
+
+/** Grams from calories and % split: protein and carbs 4 kcal/g, fat 9 kcal/g. */
+function gramsOf(kcal: number, s: Split) {
+  return {
+    protein: Math.round((kcal * s.protein) / 100 / 4),
+    carbs: Math.round((kcal * s.carbs) / 100 / 4),
+    fat: Math.round((kcal * s.fat) / 100 / 9),
+  }
+}
+
 function GoalsCard() {
   const goals = useGoals()
-  const [g, setG] = useState<Goals>(goals)
-  useEffect(() => setG(goals), [goals])
-  const fromMacros = g.protein * 4 + g.carbs * 4 + g.fat * 9
-  const field = (k: keyof Omit<Goals, 'id' | 'updatedAt' | 'deleted' | 'dirty'>, label: string, unit: string) => (
+  const [kcal, setKcal] = useState(goals.kcal)
+  const [split, setSplit] = useState<Split>(splitOf(goals))
+  const [steps, setSteps] = useState(goals.steps)
+  useEffect(() => {
+    setKcal(goals.kcal)
+    setSplit(splitOf(goals))
+    setSteps(goals.steps)
+  }, [goals])
+  const grams = gramsOf(kcal, split)
+  const total = split.protein + split.carbs + split.fat
+  const row = (k: keyof Split, label: string) => (
     <label className="nline">
       <span>{label}</span>
-      <NumberInput value={g[k]} onChange={(v) => setG({ ...g, [k]: v ?? 0 })} />
-      <em>{unit}</em>
+      <NumberInput value={split[k]} onChange={(v) => setSplit({ ...split, [k]: v ?? 0 })} />
+      <em>%</em>
+      <strong className="grams">{grams[k]} g</strong>
     </label>
   )
   return (
     <section className="card">
       <h2 className="card-title">Daily goals</h2>
-      {field('kcal', 'Calories', 'kcal')}
-      {field('protein', 'Protein', 'g')}
-      {field('carbs', 'Carbs', 'g')}
-      {field('fat', 'Fat', 'g')}
-      {field('steps', 'Steps', 'steps')}
-      {Math.abs(fromMacros - g.kcal) > 50 && (
-        <p className="hint">
-          Your macros add up to {Math.round(fromMacros)} kcal.{' '}
-          <button className="link-btn small" onClick={() => setG({ ...g, kcal: Math.round(fromMacros) })}>
-            Use that
-          </button>
-        </p>
-      )}
+      <label className="nline">
+        <span>Calories</span>
+        <NumberInput value={kcal} onChange={(v) => setKcal(v ?? 0)} />
+        <em>kcal</em>
+      </label>
+      <p className="muted small">Split your calories between macros. Grams are worked out for you.</p>
+      {row('protein', 'Protein')}
+      {row('carbs', 'Carbs')}
+      {row('fat', 'Fat')}
+      <p className={`split-total${total === 100 ? '' : ' bad'}`}>
+        {total === 100 ? 'Adds up to 100%' : `Adds up to ${total}%. Make it 100% to save.`}
+      </p>
+      <label className="nline">
+        <span>Steps</span>
+        <NumberInput value={steps} onChange={(v) => setSteps(v ?? 0)} />
+        <em>steps</em>
+      </label>
       <button
         className="primary-btn"
+        disabled={total !== 100 || !kcal}
         onClick={async () => {
-          await save(db.prefs, { ...DEFAULT_GOALS, ...g, id: 'goals' })
+          await save(db.prefs, { ...DEFAULT_GOALS, ...goals, id: 'goals', kcal, steps, pct: split, ...grams })
           toast('Goals saved')
         }}
       >
