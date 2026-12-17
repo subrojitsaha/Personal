@@ -2875,3 +2875,64 @@ body:has(.tray) .toast {
 .kcal-head {
   align-items: center;
 }
+
+/* Tab bar: sliding pill + content slides in from the tab's side. */
+.tabbar {
+  position: relative;
+}
+
+.tabbar button {
+  position: relative;
+  z-index: 1;
+  transition: color 0.25s ease, transform 0.15s ease;
+}
+
+.tabbar button.on {
+  background: transparent;
+}
+
+.tabbar button:active {
+  transform: scale(0.94);
+}
+
+.tab-pill {
+  position: absolute;
+  left: 6px;
+  top: 5px;
+  width: 64px;
+  height: 52px;
+  border-radius: 26px;
+  background: var(--primary-soft);
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tab-pane {
+  animation: tab-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.tab-pane.from-left {
+  --tab-from: -28px;
+}
+
+.tab-pane.from-right {
+  --tab-from: 28px;
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tab-from, 28px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill,
+  .tab-pane {
+    transition: none;
+    animation: none;
+  }
+}

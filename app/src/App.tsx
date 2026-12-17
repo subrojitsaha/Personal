@@ -27,7 +27,15 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTabRaw] = useState<Tab>('today')
+  const [dir, setDir] = useState<'left' | 'right'>('right')
+  const tabIndex = TABS.findIndex((t) => t.key === tab)
+  const setTab = (next: Tab) => {
+    if (next === tab) return
+    setDir(TABS.findIndex((t) => t.key === next) > tabIndex ? 'right' : 'left')
+    setTabRaw(next)
+    window.scrollTo(0, 0)
+  }
   const [date, setDate] = useState(today())
   const { stack, api } = useNavStack()
 
@@ -48,13 +56,16 @@ export default function App() {
     <NavContext.Provider value={api}>
       <div className="app" aria-hidden={stack.length > 0 && !stack[stack.length - 1].closing}>
         <main className="tab-content">
-          {tab === 'today' && <Today date={date} setDate={setDate} />}
-          {tab === 'library' && <Library />}
-          {tab === 'progress' && <Progress />}
-          {tab === 'settings' && <Settings />}
+          <div key={tab} className={`tab-pane from-${dir}`}>
+            {tab === 'today' && <Today date={date} setDate={setDate} />}
+            {tab === 'library' && <Library />}
+            {tab === 'progress' && <Progress />}
+            {tab === 'settings' && <Settings />}
+          </div>
         </main>
         <div className="dock">
           <nav className="tabbar">
+            <span className="tab-pill" style={{ transform: `translateX(${tabIndex * 100}%)` }} aria-hidden="true" />
             {TABS.map((t) => (
               <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
                 <Icon name={t.icon} size={21} />
