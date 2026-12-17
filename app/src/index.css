@@ -1,7 +1,7 @@
 /*
   MyPal design tokens
-  Porcelain and graphite, like a steel kitchen scale. One dark instrument (the calorie dial),
-  everything else quiet. Macro colours come from the Indian kitchen: curry leaf, haldi, and a cool lavender for fat.
+  Porcelain with a jamun purple primary. One deep-violet instrument (the calorie dial),
+  everything else quiet. Macro colours: curry leaf for protein, haldi for carbs, rose for fat.
 */
 :root {
   --bg: #eceeed;
@@ -12,16 +12,19 @@
   --muted: #6b7470;
   --line: #e0e4e2;
   --track: #e6e9e7;
-  --graphite: #1b211f;
-  --graphite-2: #2a3230;
-  --on-graphite: #f2f4f3;
-  --on-graphite-muted: #98a39e;
+  --graphite: #1e1538;
+  --graphite-2: #2f2453;
+  --on-graphite: #f4f1fd;
+  --on-graphite-muted: #a49cc3;
+  --primary: #6b4ef0;
+  --on-primary: #ffffff;
+  --primary-soft: #ebe6fd;
   --protein: #2f9e6a;
   --carbs: #e0a312;
-  --fat: #8473e6;
+  --fat: #e0628a;
   --steps: #3a7be0;
   --over: #e2483a;
-  --haldi: #f2b521;
+  --haldi: #c6b8ff;
   --r-lg: 28px;
   --r-md: 18px;
   --r-sm: 12px;
@@ -35,19 +38,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131716;
-    --surface: #1c2220;
-    --surface-2: #232a28;
+    --bg: #131119;
+    --surface: #1c1924;
+    --surface-2: #24202e;
     --ink: #eef1ef;
-    --ink-2: #c3cbc7;
-    --muted: #8a9590;
-    --line: #2b3331;
-    --track: #2b3331;
-    --graphite: #232b29;
-    --graphite-2: #313a37;
+    --ink-2: #c8c4d3;
+    --muted: #8f8a9e;
+    --line: #2e2a3a;
+    --track: #2e2a3a;
+    --graphite: #221a3f;
+    --graphite-2: #342a5c;
+    --primary: #a18eff;
+    --on-primary: #140e2e;
+    --primary-soft: #2a2248;
     --protein: #45b882;
     --carbs: #f0b42a;
-    --fat: #9b8cf0;
+    --fat: #f07ba0;
   }
 }
 
@@ -88,7 +94,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--steps);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -198,8 +204,8 @@ p {
 }
 
 .tabbar button.on {
-  color: var(--ink);
-  background: var(--track);
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .fab {
@@ -208,9 +214,9 @@ p {
   border-radius: 31px;
   display: grid;
   place-items: center;
-  background: var(--graphite);
-  color: var(--on-graphite);
-  box-shadow: 0 10px 30px rgba(20, 30, 26, 0.28);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 10px 30px rgba(80, 50, 200, 0.35);
   transition: transform 0.15s var(--ease);
 }
 
@@ -416,7 +422,7 @@ p {
 
 .link-btn.small {
   font-size: 14px;
-  color: var(--steps);
+  color: var(--primary);
 }
 
 .link-btn.strong {
@@ -441,8 +447,8 @@ p {
 .primary-btn {
   height: 54px;
   border-radius: 27px;
-  background: var(--graphite);
-  color: var(--on-graphite);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 650;
   font-size: 16px;
   transition: transform 0.12s var(--ease);
@@ -489,8 +495,8 @@ p {
   height: 38px;
   padding: 0 16px 0 12px;
   border-radius: 19px;
-  background: var(--graphite);
-  color: var(--on-graphite);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 650;
   font-size: 14px;
 }
@@ -541,7 +547,7 @@ p {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: var(--steps);
+  color: var(--primary);
   margin-top: 4px;
 }
 
@@ -613,20 +619,20 @@ p {
 }
 
 .week-day.today .dn {
-  color: var(--steps);
+  color: var(--primary);
 }
 
 .week-day.sel {
-  background: var(--graphite);
+  background: var(--primary);
 }
 
 .week-day.sel .wd,
 .week-day.sel .dn {
-  color: var(--on-graphite);
+  color: var(--on-primary);
 }
 
 .week-day.sel i.on {
-  background: var(--haldi);
+  background: var(--on-primary);
 }
 
 .week-day.future {
@@ -669,7 +675,7 @@ p {
 
 .dial-fill {
   fill: none;
-  stroke: var(--on-graphite);
+  stroke: var(--haldi);
   stroke-width: 13;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.8s var(--ease), stroke 0.3s;
@@ -1190,12 +1196,12 @@ select.input {
 
 .unit-chips button.on,
 .presets button.on {
-  background: var(--graphite);
-  color: var(--on-graphite);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .unit-chips button.on small {
-  color: var(--on-graphite-muted);
+  color: color-mix(in srgb, var(--on-primary) 70%, transparent);
 }
 
 .nform {
@@ -2041,19 +2047,6 @@ body:has(.tray) .toast {
 }
 
 @media (prefers-color-scheme: dark) {
-  .fab,
-  .primary-btn,
-  .pill-btn,
-  .week-day.sel,
-  .unit-chips button.on,
-  .presets button.on {
-    background: var(--on-graphite);
-    color: #131716;
-  }
-  .week-day.sel .wd,
-  .week-day.sel .dn {
-    color: #131716;
-  }
   .hero,
   .tray,
   .action.scan {
