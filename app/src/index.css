@@ -2989,3 +2989,39 @@ body:has(.tray) .toast {
 .week {
   margin-bottom: 8px;
 }
+
+/* Glass dock: tab bar and + share height and material. */
+.tabbar,
+.fab {
+  height: 60px;
+  box-sizing: border-box;
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+}
+
+.tabbar {
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.38));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 0.5px rgba(20, 20, 40, 0.08), 0 10px 30px rgba(30, 20, 70, 0.14);
+}
+
+.tab-pill {
+  top: 4px;
+  height: 52px;
+  background: rgba(107, 78, 240, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.fab {
+  width: 60px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(128, 104, 246, 0.82), rgba(98, 68, 236, 0.78));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 30px rgba(107, 78, 240, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tabbar {
+    background: linear-gradient(180deg, rgba(40, 36, 60, 0.62), rgba(30, 26, 48, 0.42));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.4);
+  }
+}
