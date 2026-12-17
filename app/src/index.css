@@ -3228,3 +3228,8 @@ body:has(.tray) .toast {
 .kcal-head .kcal-of > b,
 .kcal-head > b { font-size: 24px; }
 .kcal-head > b small { font-size: 14px; }
+/* Numbers and their small units share a baseline. */
+.kcal-head { align-items: baseline; }
+.kcal-head .kcal-of { display: inline-flex; align-items: baseline; }
+.kcal-head .kcal-of svg { align-self: center; }
+.kcal-head small { margin-left: 3px; }
