@@ -3285,3 +3285,5 @@ body:has(.tray) .toast {
   white-space: nowrap;
 }
 .meals-section .steps-widget + .steps-widget { margin-top: 0; }
+.tabbar { grid-template-columns: repeat(3, 72px); }
+.tab-pill { width: 72px; }

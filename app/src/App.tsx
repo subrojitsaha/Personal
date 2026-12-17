@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { today } from './lib/dates'
 import { Library } from './components/Library'
-import { Progress } from './components/Progress'
 import { Settings } from './components/Settings'
 import { Today } from './components/Today'
 import { AddFood } from './components/AddFood'
@@ -17,12 +16,11 @@ function mealNow(): MealSlot {
   return 'dinner'
 }
 
-type Tab = 'today' | 'library' | 'progress' | 'settings'
+type Tab = 'today' | 'library' | 'settings'
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'today', label: 'Home', icon: 'home' },
   { key: 'library', label: 'Saved', icon: 'bowl' },
-  { key: 'progress', label: 'Progress', icon: 'chart' },
   { key: 'settings', label: 'Settings', icon: 'gear' },
 ]
 
@@ -41,7 +39,7 @@ export default function App() {
   const barRef = useRef<HTMLElement>(null)
   const drag = useRef<{ x0: number; start: number; moved: boolean } | null>(null)
   const [dragX, setDragX] = useState<number | null>(null)
-  const slot = () => (barRef.current ? (barRef.current.clientWidth - 12) / TABS.length : 64)
+  const slot = () => (barRef.current ? (barRef.current.clientWidth - 8) / TABS.length : 64)
   const onBarDown = (e: React.PointerEvent) => {
     drag.current = { x0: e.clientX, start: tabIndex * slot(), moved: false }
   }
@@ -87,7 +85,6 @@ export default function App() {
           <div key={tab} className={`tab-pane from-${dir}`}>
             {tab === 'today' && <Today date={date} setDate={setDate} />}
             {tab === 'library' && <Library />}
-            {tab === 'progress' && <Progress />}
             {tab === 'settings' && <Settings />}
           </div>
         </main>
