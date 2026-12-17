@@ -96,8 +96,9 @@ function Macro({ label, value, goal, color }: { label: string; value: number; go
   return (
     <div className="macro">
       <span className="macro-label">{label}</span>
-      <span className={`macro-val${left < 0 ? ' over' : ''}`}>{Math.round(Math.abs(left))}g</span>
-      <span className="macro-of">{left >= 0 ? 'left' : 'over'} of {goal}g</span>
+      <span className={`macro-val${left < 0 ? ' over' : ''}`}>
+        {Math.round(Math.abs(left))}g <small>{left >= 0 ? 'left' : 'over'}</small>
+      </span>
       <Bar value={value} max={goal} color={color} />
     </div>
   )

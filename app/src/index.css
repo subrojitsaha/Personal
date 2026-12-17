@@ -2809,3 +2809,16 @@ body:has(.tray) .toast {
   width: 100%;
   margin-top: 14px;
 }
+
+/* Home macro tiles: smaller value with "left" beside it, no target. */
+.hero .macro-val {
+  font-size: 20px;
+  margin: 2px 0 8px;
+}
+
+.hero .macro-val small {
+  font-family: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-graphite-muted);
+}
