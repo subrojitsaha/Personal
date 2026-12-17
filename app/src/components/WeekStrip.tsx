@@ -28,7 +28,7 @@ export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d
           <button key={day} className={cls} onClick={() => setDate(day)} aria-label={dd.toDateString()} aria-pressed={day === date}>
             <span className="wd">{dd.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
             <span className="dn">{dd.getDate()}</span>
-            <i className={logged.has(day) ? 'on' : ''} />
+            {logged.has(day) ? <DoneTick /> : <i className="tick-space" />}
           </button>
         )
       })}
@@ -36,5 +36,22 @@ export function WeekStrip({ date, setDate, logged }: { date: string; setDate: (d
         <Icon name="chevron-right" size={16} />
       </button>
     </div>
+  )
+}
+
+/** Small illustrated tick for a day that has diary entries. */
+function DoneTick() {
+  return (
+    <svg className="done-tick" viewBox="0 0 18 18" width="16" height="16" aria-label="Logged">
+      <defs>
+        <linearGradient id="tick-g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4BD38A" />
+          <stop offset="1" stopColor="#1E9E5B" />
+        </linearGradient>
+      </defs>
+      <circle cx="9" cy="9" r="8.5" fill="url(#tick-g)" />
+      <path d="M3.6 6.4a6 6 0 0 1 6-3.6" stroke="#fff" strokeOpacity=".45" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+      <path d="M5.2 9.3l2.5 2.4 5-5.2" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }

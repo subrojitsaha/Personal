@@ -30,8 +30,9 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
         </button>
         {streaks && (
           <div className={`streak-pill${streaks.log.alive ? ' alive' : ''}`} aria-label={`${streaks.log.current} day logging streak`}>
-            <Icon name="bolt" size={16} />
+            <StreakFlame />
             <b>{streaks.log.current}</b>
+            <span className="streak-word">day streak</span>
           </div>
         )}
       </header>
@@ -189,6 +190,26 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
         </div>
       </div>
     </>
+  )
+}
+
+function StreakFlame() {
+  return (
+    <svg className="streak-flame" viewBox="0 0 24 28" width="20" height="24" aria-hidden="true">
+      <defs>
+        <linearGradient id="flame-out" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#F2542D" />
+          <stop offset="1" stopColor="#FF9A3C" />
+        </linearGradient>
+        <linearGradient id="flame-in" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#FFB534" />
+          <stop offset="1" stopColor="#FFE58A" />
+        </linearGradient>
+      </defs>
+      <path d="M12 1.5c1 4.2 5.5 6.6 7.4 11 2.2 5.2-1.2 13-7.4 13S2.4 20 4.4 14.3c.9-2.6 2.8-3.9 3.3-6.6.9 1.2 1.3 2.6 1.3 4C11.4 9.6 11.5 5.6 12 1.5z" fill="url(#flame-out)" />
+      <path d="M12.3 13c2.4 2.3 4.2 4.4 4.2 7.1a4.5 4.5 0 0 1-9 0c0-1.9 1-3.2 2.3-4.2.2 1 .7 1.7 1.4 2.1.1-1.8.4-3.3 1.1-5z" fill="url(#flame-in)" />
+      <ellipse cx="9" cy="12" rx="1.2" ry="2.4" fill="#fff" opacity=".35" transform="rotate(20 9 12)" />
+    </svg>
   )
 }
 

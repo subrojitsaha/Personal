@@ -2590,3 +2590,40 @@ body:has(.tray) .toast {
 .diary-meals .meal {
   margin: 0;
 }
+
+/* Streak pill: illustrated flame + words. */
+.streak-pill {
+  gap: 6px;
+  padding: 0 14px 0 10px;
+}
+
+.streak-pill b {
+  color: var(--ink);
+}
+
+.streak-word {
+  font-family: var(--body, inherit);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.streak-pill:not(.alive) .streak-flame {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* Week strip: illustrated tick on days with entries. */
+.week-day .tick-space {
+  width: 16px;
+  height: 16px;
+}
+
+.week-day .done-tick {
+  display: block;
+  border-radius: 50%;
+}
+
+.week-day.sel .done-tick {
+  box-shadow: 0 0 0 1.5px var(--on-primary);
+}
