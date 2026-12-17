@@ -174,11 +174,11 @@ export function DiaryDay({ date: start, focus }: { date: string; focus?: MealSlo
             ] as const
           ).map(([k, v, color]) => (
             <div key={k} className="dm-macro">
-              <span>
+              <span style={{ color }}>
                 <b>{Math.round(v ?? 0).toLocaleString()}</b>
                 <small>g</small>
               </span>
-              <em style={{ color }}>{k}</em>
+              <em>{k}</em>
             </div>
           ))}
         </div>
