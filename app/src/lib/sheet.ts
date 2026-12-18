@@ -1,4 +1,4 @@
-import { db, getSetting, MEAL_SLOTS, save, setSetting, type Entry, type Food, type MealSlot, type Serving } from './db'
+import { db, getSetting, MEAL_SLOTS, recipeGrams, recipeTotal, save, setSetting, type Entry, type Food, type MealSlot, type Recipe, type RecipeItem, type Serving } from './db'
 import { scale } from './nutrients'
 import type { NutrientKey, Nutrients } from './nutrients'
 import { withKcal } from './nutrients'
@@ -196,6 +196,69 @@ function findFood(foods: Food[], name: string, brand: string): Food | undefined 
   )
 }
 
+/** Unit on a sheet row ("g", a serving label, or blank) to grams per unit for that food. */
+function unitFor(food: Food, raw: string): { label: string; grams: number } {
+  const want = raw.trim().toLowerCase()
+  if (want === 'g' || want === 'gram' || want === 'grams') return { label: 'g', grams: 1 }
+  if (want === 'ml') return food.servings.find((x) => x.label.toLowerCase() === 'ml') ?? { label: 'g', grams: 1 }
+  return food.servings.find((x) => x.label.toLowerCase() === want) ?? food.servings[0] ?? { label: 'g', grams: 1 }
+}
+
+/** Meals tab: Meal, Food, Brand, Amount, Unit, Servings. One row per ingredient; rows sharing a Meal name make one My meal. */
+async function syncMeals(url: string): Promise<number> {
+  const u = csvUrl(url, 'Meals')
+  if (!u) return 0
+  let rows: string[][]
+  try {
+    const res = await fresh(u)
+    if (!res.ok) return 0
+    const text = await res.text()
+    if (text.trimStart().startsWith('<')) return 0
+    rows = parseCSV(text)
+  } catch {
+    return 0
+  }
+  const head = (rows[0] ?? []).map(key)
+  const col = (k: string) => head.indexOf(k)
+  const [iMeal, iFood, iBrand, iAmt, iUnit, iServ] = ['meal', 'food', 'brand', 'amount', 'unit', 'servings'].map(col)
+  // gviz returns the first tab when "Meals" is missing; only the Meals header counts.
+  if (iMeal < 0 || iFood < 0 || head.includes('date') || head.includes('name')) return 0
+  const foods = await db.foods.filter((f) => !f.deleted).toArray()
+  const groups = new Map<string, { name: string; items: RecipeItem[]; servings: number; sig: string[] }>()
+  for (const r of rows.slice(1)) {
+    const cell = (i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
+    const meal = cell(iMeal)
+    const foodName = cell(iFood)
+    if (!meal || !foodName) continue
+    const food = findFood(foods, foodName, cell(iBrand))
+    if (!food) continue
+    const unit = unitFor(food, cell(iUnit))
+    const amount = Number(cell(iAmt).replace(/,/g, '')) || (unit.label === 'g' ? 100 : 1)
+    const id = `sheetmeal:${slug(meal.toLowerCase())}`
+    const g = groups.get(id) ?? { name: meal, items: [], servings: 1, sig: [] }
+    const serv = Number(cell(iServ))
+    if (serv > 0) g.servings = serv
+    g.items.push({ foodId: food.id, name: food.name, grams: Math.round(amount * unit.grams * 10) / 10, n: food.n })
+    g.sig.push(food.id, String(amount), unit.label)
+    groups.set(id, g)
+  }
+  let n = 0
+  for (const [id, g] of groups) {
+    const cur = await db.recipes.get(id)
+    const src = JSON.stringify([g.name, g.servings, g.sig, g.items.map((i) => i.n)])
+    if (cur && !cur.deleted && (cur as Recipe & { src?: string }).src === src) continue
+    await save(db.recipes, { id, name: g.name, items: g.items, servings: g.servings, lastUsed: cur?.lastUsed ?? Date.now(), updatedAt: 0, src } as Recipe)
+    n++
+  }
+  // A meal removed from the Meals tab disappears from My meals.
+  const stale = await db.recipes.filter((r) => r.id.startsWith('sheetmeal:') && !r.deleted && !groups.has(r.id)).toArray()
+  for (const r of stale) {
+    await save(db.recipes, { ...r, deleted: true })
+    n++
+  }
+  return n
+}
+
 /** Fetch without any cache in between, so a row added a moment ago shows up. */
 function fresh(u: string) {
   return fetch(`${u}${u.includes('?') ? '&' : '?'}cb=${Date.now()}`, { cache: 'no-store' })
@@ -218,6 +281,7 @@ async function fetchLog(url: string): Promise<LogRow[] | null> {
 async function syncLog(rows: LogRow[] | null): Promise<number> {
   if (!rows) return 0
   const foods = await db.foods.filter((f) => !f.deleted).toArray()
+  const recipes = await db.recipes.filter((r) => !r.deleted).toArray()
   let n = 0
   const seen = new Set<string>()
   for (const row of rows) {
@@ -227,7 +291,34 @@ async function syncLog(rows: LogRow[] | null): Promise<number> {
     // Removed in the app: leave it removed. Unchanged row: leave any edits made in the app.
     if (cur && (cur.deleted || cur.src === row.hash)) continue
     const food = findFood(foods, row.food, row.brand)
-    if (!food) continue
+    if (!food) {
+      // The row can name a My meal instead of a food; amount is servings.
+      const r = recipes.find((x) => x.name.toLowerCase() === row.food.toLowerCase())
+      if (!r) continue
+      const total = recipeTotal(r)
+      const weight = r.cookedGrams || recipeGrams(r)
+      const perServing = scale(total, 1 / (r.servings || 1))
+      await save(db.entries, {
+        id,
+        date: row.date,
+        meal: row.meal,
+        name: r.name,
+        sub: 'My meal',
+        source: 'recipe',
+        refId: r.id,
+        amount: row.amount,
+        unit: 'serving',
+        gramsPerUnit: weight / (r.servings || 1),
+        per: perServing,
+        per100: scale(total, 100 / (weight || 1)),
+        servings: [{ label: 'serving', grams: weight / (r.servings || 1) }],
+        createdAt: cur?.createdAt ?? Date.now(),
+        updatedAt: 0,
+        src: row.hash,
+      })
+      n++
+      continue
+    }
     const units = [...food.servings, { label: 'g', grams: 1 }]
     const want = row.unit.toLowerCase()
     const unit =
@@ -337,6 +428,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
     await save(db.foods, { ...f, deleted: true })
     out.removed++
   }
+  await syncMeals(url)
   out.logged = await syncLog(await logRows)
   await steps
   await setSetting('sheetLastSync', Date.now())
