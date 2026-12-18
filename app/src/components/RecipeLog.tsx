@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { db, MEAL_SLOTS, recipeGrams, recipeTotal, save, uid, type MealSlot, type Recipe } from '../lib/db'
+import { db, MEAL_SLOTS, recipeGrams, recipeTotal, recipeToEntries, save, type MealSlot, type Recipe } from '../lib/db'
 import { scale } from '../lib/nutrients'
 import { MacroPreview, NutrientTable } from './FoodDetail'
 import { RecipeEditor } from './RecipeEditor'
@@ -18,23 +18,9 @@ export function RecipeLog({ recipe, date, meal: initial }: { recipe: Recipe; dat
 
   async function add() {
     if (!amount || amount <= 0) return
-    await save(db.entries, {
-      id: uid(),
-      date,
-      meal,
-      name: recipe.name,
-      sub: 'My meal',
-      source: 'recipe',
-      refId: recipe.id,
-      amount,
-      unit: mode === 'serving' ? 'serving' : 'g',
-      gramsPerUnit: mode === 'serving' ? weight / (recipe.servings || 1) : 1,
-      per: mode === 'serving' ? perServing : scale(per100, 0.01),
-      per100,
-      servings: [{ label: 'serving', grams: weight / (recipe.servings || 1) }],
-      createdAt: Date.now(),
-      updatedAt: 0,
-    })
+    // One diary entry per ingredient, scaled to the amount chosen.
+    const factor = mode === 'serving' ? amount / (recipe.servings || 1) : amount / (weight || 1)
+    for (const e of await recipeToEntries(recipe, factor, { date, meal })) await save(db.entries, e)
     await save(db.recipes, { ...recipe, lastUsed: Date.now() })
     toast(`Added to ${MEAL_SLOTS.find((m) => m.key === meal)!.label}`)
     nav.pop()

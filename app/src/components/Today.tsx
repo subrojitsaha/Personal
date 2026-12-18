@@ -305,7 +305,7 @@ function MealSection({ date, meal, label, entries }: { date: string; meal: MealS
             <div className="row-main">
               <div className="row-title">{e.name}</div>
               <div className="row-sub">
-                {e.sub || (e.unit === "g" ? `${fmt(e.amount)}g` : /^1 /.test(e.unit) ? `${fmt(e.amount)} ${e.unit.slice(2)}` : `${fmt(e.amount)} × ${e.unit}`)}
+                {[e.unit === "g" ? `${fmt(e.amount)}g` : /^1 /.test(e.unit) ? `${fmt(e.amount)} ${e.unit.slice(2)}` : `${fmt(e.amount)} × ${e.unit}`, e.sub].filter(Boolean).join(", ")}
               </div>
             </div>
             <div className="row-side">

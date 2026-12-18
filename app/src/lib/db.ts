@@ -184,3 +184,43 @@ export function setSyncHook(fn: () => void) {
 function scheduleSync() {
   syncHook?.()
 }
+
+/**
+ * A saved meal logged to the diary becomes one entry per ingredient, so each can be edited on its own.
+ * `factor` scales the whole meal (1 = the meal as saved).
+ */
+export async function recipeToEntries(
+  recipe: Recipe,
+  factor: number,
+  base: { date: string; meal: MealSlot; idBase?: string; src?: string; createdAt?: number },
+): Promise<Entry[]> {
+  const out: Entry[] = []
+  for (let i = 0; i < recipe.items.length; i++) {
+    const it = recipe.items[i]
+    const food = it.foodId ? await db.foods.get(it.foodId) : undefined
+    const n = food && !food.deleted ? food.n : it.n
+    const grams = Math.round(it.grams * factor * 10) / 10
+    // Prefer the food's own serving when the amount is a whole number of them.
+    const sv = food?.servings.find((s) => s.grams > 0 && Math.abs(grams / s.grams - Math.round(grams / s.grams)) < 0.01 && grams / s.grams >= 1)
+    const unit = sv ? { label: sv.label, grams: sv.grams } : { label: 'g', grams: 1 }
+    out.push({
+      id: base.idBase ? `${base.idBase}:${i}` : uid(),
+      date: base.date,
+      meal: base.meal,
+      name: it.name,
+      sub: recipe.name,
+      source: food?.source ?? 'custom',
+      refId: food?.id ?? it.foodId,
+      amount: Math.round((grams / unit.grams) * 100) / 100,
+      unit: unit.label,
+      gramsPerUnit: unit.grams,
+      per: scale(n, unit.grams / 100),
+      per100: n,
+      servings: food?.servings ?? [],
+      createdAt: base.createdAt ?? Date.now(),
+      updatedAt: 0,
+      src: base.src,
+    })
+  }
+  return out
+}

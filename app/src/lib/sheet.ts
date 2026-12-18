@@ -1,4 +1,4 @@
-import { db, getSetting, MEAL_SLOTS, recipeGrams, recipeTotal, save, setSetting, type Entry, type Food, type MealSlot, type Recipe, type RecipeItem, type Serving } from './db'
+import { db, getSetting, MEAL_SLOTS, recipeToEntries, save, setSetting, type Entry, type Food, type MealSlot, type Recipe, type RecipeItem, type Serving } from './db'
 import { scale } from './nutrients'
 import type { NutrientKey, Nutrients } from './nutrients'
 import { withKcal } from './nutrients'
@@ -289,33 +289,21 @@ async function syncLog(rows: LogRow[] | null): Promise<number> {
     seen.add(id)
     const cur = await db.entries.get(id)
     // Removed in the app: leave it removed. Unchanged row: leave any edits made in the app.
-    if (cur && (cur.deleted || cur.src === row.hash)) continue
+    // An older import logged a meal as one entry: replace it with its ingredients.
+    if (cur && !cur.deleted && cur.source === 'recipe') await save(db.entries, { ...cur, deleted: true })
+    else if (cur && (cur.deleted || cur.src === row.hash)) continue
     const food = findFood(foods, row.food, row.brand)
     if (!food) {
       // The row can name a My meal instead of a food; amount is servings.
       const r = recipes.find((x) => x.name.toLowerCase() === row.food.toLowerCase())
       if (!r) continue
-      const total = recipeTotal(r)
-      const weight = r.cookedGrams || recipeGrams(r)
-      const perServing = scale(total, 1 / (r.servings || 1))
-      await save(db.entries, {
-        id,
-        date: row.date,
-        meal: row.meal,
-        name: r.name,
-        sub: 'My meal',
-        source: 'recipe',
-        refId: r.id,
-        amount: row.amount,
-        unit: 'serving',
-        gramsPerUnit: weight / (r.servings || 1),
-        per: perServing,
-        per100: scale(total, 100 / (weight || 1)),
-        servings: [{ label: 'serving', grams: weight / (r.servings || 1) }],
-        createdAt: cur?.createdAt ?? Date.now(),
-        updatedAt: 0,
-        src: row.hash,
-      })
+      // Expanded into its ingredients so each can be edited in the diary.
+      for (const e of await recipeToEntries(r, row.amount / (r.servings || 1), { date: row.date, meal: row.meal, idBase: id, src: row.hash, createdAt: cur?.createdAt })) {
+        seen.add(e.id)
+        const old = await db.entries.get(e.id)
+        if (old && (old.deleted || old.src === row.hash)) continue
+        await save(db.entries, e)
+      }
       n++
       continue
     }
