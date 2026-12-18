@@ -217,10 +217,28 @@ export async function recipeToEntries(
       per: scale(n, unit.grams / 100),
       per100: n,
       servings: food?.servings ?? [],
-      createdAt: base.createdAt ?? Date.now(),
+      createdAt: (base.createdAt ?? Date.now()) + i,
       updatedAt: 0,
       src: base.src,
     })
   }
   return out
+}
+
+/** Split any diary entry that is still a whole meal into its ingredients (meals logged before this was the default). */
+export async function expandRecipeEntries(): Promise<number> {
+  const old = await db.entries.filter((e) => e.source === 'recipe' && !e.deleted).toArray()
+  let n = 0
+  for (const e of old) {
+    const r = e.refId ? await db.recipes.get(e.refId) : undefined
+    if (!r || r.deleted || !r.items.length) continue
+    const weight = r.cookedGrams || recipeGrams(r)
+    const grams = e.gramsPerUnit != null ? e.amount * e.gramsPerUnit : (e.amount * weight) / (r.servings || 1)
+    const factor = grams / (weight || 1)
+    const idBase = e.id.startsWith('sheetlog:') ? e.id : undefined
+    for (const x of await recipeToEntries(r, factor, { date: e.date, meal: e.meal, idBase, src: e.src, createdAt: e.createdAt })) await save(db.entries, x)
+    await save(db.entries, { ...e, deleted: true })
+    n++
+  }
+  return n
 }

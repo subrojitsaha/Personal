@@ -1,4 +1,4 @@
-import { db, getSetting, MEAL_SLOTS, recipeToEntries, save, setSetting, type Entry, type Food, type MealSlot, type Recipe, type RecipeItem, type Serving } from './db'
+import { db, expandRecipeEntries, getSetting, MEAL_SLOTS, recipeToEntries, save, setSetting, type Entry, type Food, type MealSlot, type Recipe, type RecipeItem, type Serving } from './db'
 import { scale } from './nutrients'
 import type { NutrientKey, Nutrients } from './nutrients'
 import { withKcal } from './nutrients'
@@ -418,6 +418,7 @@ export async function syncSheet(): Promise<SheetResult | null> {
   }
   await syncMeals(url)
   out.logged = await syncLog(await logRows)
+  await expandRecipeEntries()
   await steps
   await setSetting('sheetLastSync', Date.now())
   return out
